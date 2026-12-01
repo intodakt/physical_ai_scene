@@ -13,7 +13,7 @@ from pathlib import Path
 GRAPH_PATH = Path(os.environ.get("S5_GRAPH", Path(__file__).parent / "sample_scene_graph.json"))
 LOW_CONFIDENCE = 0.6
 NEAR_THRESHOLD = 0.3  # meters, same rule as S4's "near" edges
-NEAR_WORDS = {"near", "next_to", "close_to", "beside", "by", "nearby", "closest_to"}
+NEAR_WORDS = {"near", "next_to", "close_to", "beside", "by", "nearby"}
 GRAPH_RELATIONS = {"on": "on", "on_top_of": "on", "under": "under", "below": "under", "beneath": "under",
                    "inside": "inside", "in": "inside", "within": "inside", "left_of": "left_of"}
 
@@ -56,6 +56,11 @@ def find_nodes_by_name(graph, text):
     words = _words(text)
     if not words:
         return []
+    identifier = "_".join(words)
+    exact = [n for n in graph["nodes"] if identifier in
+             {str(n.get("id", "")).lower(), str(n.get("persistent_object_id", "")).lower()}]
+    if exact:
+        return exact
     for query in (words, words[-1:]):  # "red mug" -> fall back to the last word "mug"
         matches = [n for n in graph["nodes"] if _name_score(n, query) > 0]
         if matches:
@@ -122,6 +127,8 @@ def locate(graph, target_text):
     matches = find_nodes_by_name(graph, target_text)
     if not matches:
         return fail(f"no node matches '{target_text}'", f"'{target_text}' is not in the scene graph.")
+    if len(matches) != 1:
+        return _ambiguous(target_text, matches)
     node = matches[0]
     x, y, z = node["pose_map"]
     support = next(
@@ -130,14 +137,19 @@ def locate(graph, target_text):
         None,
     )
     place = f", on {support}" if support else ""
-    extra = [f"{len(matches)} objects match '{target_text}', showing the most confident"] if len(matches) > 1 else []
     return _ok(
         node,
         f"pose_map: [{x:.2f}, {y:.2f}, {z:.2f}]{place}",
         f"The {target_text} is {node['id']} at x={x:.2f}, y={y:.2f}, z={z:.2f} m{place}.",
         [node],
-        extra,
+        [],
     )
+
+
+def _ambiguous(text, matches):
+    ids = ", ".join(n["id"] for n in matches)
+    return fail(f"{len(matches)} objects match '{text}': {ids}",
+                f"specify which {text} ({ids}).")
 
 
 def _relation_name(relation):
@@ -171,9 +183,9 @@ def _apply_negatives(graph, candidates, negatives):
         if before and not candidates:
             return [], facts, warnings, fail(f"target and '{text}' match the same object",
                                              "the question compares an object with itself.")
-        if relation != "near" and relation not in predicates:
-            warnings.append(f"Could not verify 'not {relation} {text}' (no '{relation}' edges in scene graph)")
-            continue
+        if relation != "near" and (relation not in GRAPH_RELATIONS.values() or relation not in predicates):
+            return [], facts, warnings, fail(f"no evidence for 'not {relation} {text}'",
+                                              f"the scene graph cannot verify 'not {relation} {text}'.")
         candidates = [c for c in candidates if not _breaks_rule(graph, c, relation, excluded)]
         facts.append(f"no active '{relation}' link to {', '.join(sorted(ids))}")
     return candidates, facts, warnings, None
@@ -192,6 +204,8 @@ def find_closest(graph, reference_text, target_text="", only_free=False, negativ
     refs = find_nodes_by_name(graph, reference_text)
     if not refs:
         return fail(f"no node matches reference '{reference_text}'", "the reference object is not in the scene graph.")
+    if len(refs) != 1:
+        return _ambiguous(reference_text, refs)
     ref = refs[0]
     # "what is closest to X?" compares real objects; virtual nodes (S4's desk plane) only when named
     pool = find_nodes_by_name(graph, target_text) if target_text else [n for n in graph["nodes"] if not n.get("virtual")]
@@ -209,6 +223,9 @@ def find_closest(graph, reference_text, target_text="", only_free=False, negativ
         return fail(f"all '{target_text}' candidates break: {_rule_text(negatives)}", "no object satisfies the constraint.")
 
     ranked = sorted(((c, distance(ref, c)) for c in candidates), key=lambda p: p[1])
+    if len(ranked) > 1 and abs(ranked[0][1] - ranked[1][1]) < 0.01:
+        return fail(f"closest objects are within 1 cm: {ranked[0][0]['id']}, {ranked[1][0]['id']}",
+                    "the closest object is ambiguous at this precision.")
     best, best_dist = ranked[0]
     ranking = ", ".join(f"{c['id']} {d:.2f}m" for c, d in ranked[:3])
     rule = f" that is {_rule_text(negatives)}" if negatives else ""
@@ -220,6 +237,35 @@ def find_closest(graph, reference_text, target_text="", only_free=False, negativ
         [ref, best],
         extra,
     )
+
+
+def find_near(graph, reference_text, target_text="", only_free=False, negatives=()):
+    refs = find_nodes_by_name(graph, reference_text)
+    if not refs:
+        return fail(f"no node matches reference '{reference_text}'", "the reference object is not in the scene graph.")
+    if len(refs) != 1:
+        return _ambiguous(reference_text, refs)
+    ref = refs[0]
+    pool = find_nodes_by_name(graph, target_text) if target_text else [n for n in graph["nodes"] if not n.get("virtual")]
+    candidates = [c for c in pool if c["id"] != ref["id"] and (not only_free or c.get("state") == "free")]
+    candidates, facts, warnings, error = _apply_negatives(graph, candidates, _as_negatives(negatives))
+    if error:
+        return error
+    hits = [(c, distance(c, ref)) for c in candidates if distance(c, ref) < NEAR_THRESHOLD]
+    if not hits:
+        ranked = sorted(((c, distance(c, ref)) for c in candidates), key=lambda item: item[1])
+        nearest = f" Nearest is {ranked[0][0]['id']} at {ranked[0][1]:.2f} m." if ranked else ""
+        result = fail(f"no '{target_text or 'object'}' is within {NEAR_THRESHOLD:.2f} m of {ref['id']};" + nearest,
+                      f"nothing matching the question is near the {reference_text}.")
+        result["final_answer"] = (f"No {target_text or 'object'} is within {NEAR_THRESHOLD:.2f} m of "
+                                  f"{ref['id']}.{nearest}")
+        result["answer_kind"] = "no_match"
+        return result
+    if len(hits) != 1:
+        return _ambiguous(f"{target_text or 'object'} near {reference_text}", [c for c, _ in hits])
+    node, dist = hits[0]
+    return _ok(node, f"distance to {ref['id']}: {dist:.2f} m < {NEAR_THRESHOLD:.2f} m; " + "; ".join(facts),
+               f"{node['id']} is near {ref['id']} ({dist:.2f} m).", [node, ref], warnings)
 
 
 def filter_not_near(graph, target_text, negatives, only_free=False):
@@ -239,7 +285,9 @@ def filter_not_near(graph, target_text, negatives, only_free=False):
     if not valid:
         return fail(f"all '{target_text}' candidates break: {_rule_text(negatives)}", "no object satisfies the constraint.")
 
-    chosen = max(valid, key=lambda n: _conf(n) or 0)
+    if len(valid) != 1:
+        return _ambiguous(target_text, valid)
+    chosen = valid[0]
     return _ok(
         chosen,
         f"'{chosen['id']}': " + "; ".join(rule_facts) if rule_facts else f"'{chosen['id']}' kept",
@@ -259,6 +307,8 @@ def find_related(graph, relation, reference_text, target_text=""):
     refs = find_nodes_by_name(graph, reference_text)
     if not refs:
         return fail(f"no node matches reference '{reference_text}'", "the reference object is not in the scene graph.")
+    if len(refs) != 1:
+        return _ambiguous(reference_text, refs)
     ref = refs[0]
     pool = find_nodes_by_name(graph, target_text) if target_text else [n for n in graph["nodes"] if n["id"] != ref["id"]]
     ids = {n["id"]: n for n in pool}
@@ -267,12 +317,52 @@ def find_related(graph, relation, reference_text, target_text=""):
     if not hits:
         return fail(f"no active '{relation}' edge to {ref['id']}" + (f" from a '{target_text}'" if target_text else ""),
                     f"nothing is {relation.replace('_', ' ')} the {reference_text}.")
-    best, edge = max(hits, key=lambda h: _conf(h[0]) or 0)
+    if len(hits) != 1:
+        return _ambiguous(f"{target_text or 'object'} {relation} {reference_text}", [n for n, _ in hits])
+    best, edge = hits[0]
     evidence = ", ".join(f"{k}={v}" for k, v in (edge.get("evidence") or {}).items())
-    extra = [f"{len(hits)} objects are {relation} {ref['id']}: {', '.join(h[0]['id'] for h in hits)}"] if len(hits) > 1 else []
     return _ok(best, f"edge {best['id']} {relation} {ref['id']} ({evidence})",
                f"The {target_text or 'object'} {relation.replace('_', ' ')} the {reference_text} is {best['id']} ({evidence}).",
-               [best, ref], extra)
+               [best, ref])
+
+
+def find_side(graph, side, reference_text, target_text, viewpoint):
+    refs = find_nodes_by_name(graph, reference_text)
+    if not refs:
+        return fail(f"no node matches reference '{reference_text}'", "the reference object is not in the scene graph.")
+    if len(refs) != 1:
+        return _ambiguous(reference_text, refs)
+    ref = refs[0]
+    pool = find_nodes_by_name(graph, target_text) if target_text else [n for n in graph["nodes"] if not n.get("virtual")]
+    candidates = [n for n in pool if n["id"] != ref["id"]]
+    if viewpoint == "recorded-camera":
+        # S4 left_of edges are camera optical-frame evidence, never map-frame evidence.
+        if side == "left_of":
+            hits = [(n, None) for n in candidates if has_edge(graph, n["id"], "left_of", ref["id"])]
+        else:
+            hits = [(n, None) for n in candidates if has_edge(graph, ref["id"], "left_of", n["id"])]
+        frame = "recorded camera"
+    elif viewpoint in {"human-right", "human-left", "human-back", "human-front"}:
+        approach = {"human-right": (.7, -1.22), "human-left": (.7, 1.22),
+                    "human-back": (-.72, 0), "human-front": (2.02, 0)}[viewpoint]
+        fx, fy = .7 - approach[0], -approach[1]
+        length = math.hypot(fx, fy)
+        right = (fy / length, -fx / length)
+        lateral = lambda n: (n["pose_map"][0] - .7) * right[0] + n["pose_map"][1] * right[1]
+        hits = [(n, lateral(n) - lateral(ref)) for n in candidates
+                if (lateral(n) - lateral(ref) < -0.08 if side == "left_of" else lateral(n) - lateral(ref) > 0.08)]
+        frame = viewpoint.replace("human-", "human from ")
+    else:
+        return fail("left/right requires a viewpoint", "choose the recorded camera or a human approach view.")
+    if not hits:
+        return fail(f"no '{target_text or 'object'}' is {side.replace('_', ' ')} {ref['id']} from {frame}",
+                    f"nothing matching the question is {side.replace('_', ' ')} the {reference_text} from {frame}.")
+    if len(hits) != 1:
+        return _ambiguous(f"{target_text or 'object'} {side} {reference_text} from {frame}", [n for n, _ in hits])
+    node, delta = hits[0]
+    evidence = f"lateral delta {delta:.2f} m" if delta is not None else "active S4 camera left_of edge"
+    return _ok(node, f"{node['id']} {side} {ref['id']} from {frame}; {evidence}",
+               f"{node['id']} is {side.replace('_', ' ')} {ref['id']} from {frame}.", [node, ref])
 
 
 def where_before(graph, target_text):
@@ -280,6 +370,8 @@ def where_before(graph, target_text):
     matches = find_nodes_by_name(graph, target_text)
     if not matches:
         return fail(f"no node matches '{target_text}'", f"'{target_text}' is not in the scene graph.")
+    if len(matches) != 1:
+        return _ambiguous(target_text, matches)
     node = matches[0]
     hist = node.get("pose_history") or []
     ended = [e for e in graph.get("edges", []) if e.get("end_time") is not None and e["source"] == node["id"]

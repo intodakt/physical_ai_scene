@@ -212,6 +212,7 @@ def generate(out_dir: str | Path, seed: int = 0, timestamp: float = 1758355200.0
         mask_images[det_id] = dil
         obs.append({
             "detection_id": det_id,
+            "source_object_name": spec["name"],  # twin-only identity hint; ignored by real S3 consumers
             "bbox": [float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)],
             "labels": spec["labels"],
             "detector_score": spec["score"],

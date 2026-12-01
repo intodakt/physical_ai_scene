@@ -86,3 +86,62 @@ def test_feedback_reaches_the_llm(graph, monkeypatch):
     monkeypatch.setattr(s5, "parse_query", parser)
     r = s5.answer_question("Which pen is inside the cup?")
     assert r["target_id"] == "pen_01" and seen[1] and "Objects in the scene" in seen[1]
+
+
+def test_near_is_not_silently_treated_as_closest(graph):
+    r = s5_adapter.answer("Which laptop is near the cup?", graph, "rules")
+    assert not r["verification_status"] and "within 0.30 m" in r["computed_facts"]
+
+
+def test_misspelled_close_to_cannot_become_closest(graph, monkeypatch):
+    s5 = s5_adapter._load_s5()
+    bad = {"intent": "find_object", "target": "item", "reference": "laptop", "relations": ["closest_to"],
+           "positive_constraints": [], "negative_constraints": []}
+    monkeypatch.setattr(s5, "load_graph", lambda *a, **k: graph)
+    monkeypatch.setattr(s5, "parse_query", lambda q, feedback=None: dict(bad))
+    r = s5.answer_question("find an item thats clode to laptop")
+    assert not r["verification_status"]
+    assert r["llm_parsed_query"]["relations"] == ["near"]
+    assert "within 0.30 m" in r["computed_facts"]
+    assert r["answer_kind"] == "no_match" and "Nearest is" in r["final_answer"]
+
+
+def test_unsupported_negative_or_positive_cannot_verify(graph):
+    s5 = s5_adapter._load_s5()
+    negative = s5.filter_not_near(graph, "box", [{"relation": "behind", "object": "laptop"}])
+    assert not negative["verification_status"] and "cannot verify" in negative["final_answer"]
+    positive = s5_adapter.answer("Where is the red cup?", graph, "rules")
+    assert not positive["verification_status"] and "red" in positive["computed_facts"]
+
+
+def test_first_parse_and_omitted_conditions_are_checked(graph, monkeypatch):
+    s5 = s5_adapter._load_s5()
+    monkeypatch.setattr(s5, "load_graph", lambda *a, **k: graph)
+    bad = {"intent": "find_object", "target": "cup", "reference": "", "relations": [],
+           "positive_constraints": [], "negative_constraints": []}
+    monkeypatch.setattr(s5, "parse_query", lambda q, feedback=None: dict(bad))
+    r = s5.answer_question("Where is the box?")
+    assert not r["verification_status"] and "absent from the question" in r["computed_facts"]
+    r = s5.answer_question("Find the cup that is not near the laptop")
+    assert not r["verification_status"] and "negative near relation was omitted" in r["computed_facts"]
+
+
+def test_human_left_right_depends_on_viewpoint(graph):
+    # The box is east and north of the cup. The side changes with approach direction.
+    left = s5_adapter.answer("Which box is left of the cup?", graph, "rules", viewpoint="human-left")
+    right = s5_adapter.answer("Which box is right of the cup?", graph, "rules", viewpoint="human-right")
+    assert left["verification_status"] and left["target_id"] == "box_01"
+    assert right["verification_status"] and right["target_id"] == "box_01"
+    unspecified = s5_adapter.answer("Which box is left of the cup?", graph, "rules")
+    assert not unspecified["verification_status"] and "viewpoint" in unspecified["computed_facts"]
+    explicit = s5_adapter.answer("Which box is left of the cup from the left side of the table?", graph, "rules")
+    assert explicit["verification_status"] and explicit["viewpoint"] == "human-left"
+
+
+def test_camera_side_uses_s4_optical_edge(graph):
+    from verifier import find_side
+
+    camera_graph = dict(graph, edges=graph["edges"] + [
+        {"source": "box_01", "predicate": "left_of", "target": "cup_01", "end_time": None}])
+    assert find_side(camera_graph, "left_of", "cup", "box", "recorded-camera")["target_id"] == "box_01"
+    assert not find_side(camera_graph, "left_of", "cup", "box", None)["verification_status"]

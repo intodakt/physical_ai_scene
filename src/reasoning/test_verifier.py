@@ -34,7 +34,7 @@ def test_wrong_llm_guess_is_corrected():
 
 def test_not_near_laptop():
     r = filter_not_near(graph, "chair", "laptop")
-    assert r["verification_status"] and r["target_id"].startswith("chair")
+    assert not r["verification_status"] and "specify which" in r["final_answer"]
 
 
 def test_all_candidates_blocked():
@@ -125,9 +125,10 @@ def test_s4_graph_closest_and_locate():
     assert r["target_id"] == "multimeter_0" and "desk_01" in r["computed_facts"]
 
 
-def test_s4_graph_ambiguous_name_gives_warning():
+def test_s4_graph_ambiguous_name_requires_id():
     r = locate(s4_graph, "cup")
-    assert r["verification_status"] and any("2 objects match" in w for w in r["warnings"])
+    assert not r["verification_status"] and "2 objects match" in r["computed_facts"]
+    assert locate(s4_graph, "mug_0")["target_id"] == "mug_0"
 
 
 def test_s4_graph_has_no_free_state_so_free_filter_says_cannot_determine():

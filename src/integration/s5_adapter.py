@@ -44,7 +44,7 @@ def resolve_parser(mode: str = "auto") -> str:
     return mode
 
 
-def answer(question: str, graph: dict, parser: str = "rules") -> dict:
+def answer(question: str, graph: dict, parser: str = "rules", viewpoint: str = None) -> dict:
     """Run S5's ``answer_question`` against ``graph``. Returns S5's ReasoningResult + ``parser``."""
     s5 = _load_s5()
     original = s5.parse_query, s5.load_graph
@@ -53,7 +53,7 @@ def answer(question: str, graph: dict, parser: str = "rules") -> dict:
         if parser == "rules":
             normalize = sys.modules["query_parser"]._normalize   # S5's own clean-up step
             s5.parse_query = lambda q: normalize(rule_parser.parse_query(q))
-        result = s5.answer_question(question)
+        result = s5.answer_question(question, viewpoint=viewpoint)
     finally:
         s5.parse_query, s5.load_graph = original
     result["parser"] = parser

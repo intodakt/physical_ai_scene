@@ -46,6 +46,20 @@ def test_ids_and_appeared_events():
     assert _events(t) == [("APPEARED", "mug_01"), ("APPEARED", "book_01")]
 
 
+def test_twin_identity_hints_keep_same_label_objects_distinct():
+    t = MultiTermTracker(max_missed_frames=1, long_memory_frames=5)
+    second = dict(_obj("smartphone", 0.15, 0.0), persistent_id="smartphone_02")
+    assert t.update([second], 0)[0]["persistent_id"] == "smartphone_02"
+    first = dict(_obj("smartphone", 0.18, -0.15), persistent_id="smartphone_01")
+    observed = t.update([first, second], 1)
+    assert [o["persistent_id"] for o in observed] == ["smartphone_01", "smartphone_02"]
+    t.update([second], 2)
+    t.update([second], 3)  # first phone leaves short-term tracking
+    moved = dict(_obj("smartphone", 0.5, -0.2), persistent_id="smartphone_01")
+    assert t.update([moved, second], 4)[0]["persistent_id"] == "smartphone_01"
+    assert {track.persistent_id for track in t.tracks} == {"smartphone_01", "smartphone_02"}
+
+
 def test_occlusion_then_reappear_keeps_id():
     t = MultiTermTracker(max_missed_frames=5)
     t.update([_obj("book", 0.7, -0.2)], 0)
