@@ -108,10 +108,11 @@ def test_http_api(run_dir, tmp_path):
         src = json.loads(urllib.request.urlopen(base + "api/source").read())
         assert src["n_objects"] >= 4 and src["cloud"]
         assert src["recorded_camera"]["intrinsics"]["fy"] > 0
-        req = urllib.request.Request(base + "api/ask", data=json.dumps({"question": "Where is the mug?"}).encode(),
+        req = urllib.request.Request(base + "api/ask", data=json.dumps({"question": "Where is the mug?", "viewpoint": "human-left"}).encode(),
                                      headers={"Content-Type": "application/json"})
         st = json.loads(urllib.request.urlopen(req).read())
         assert st["query"]["target"] == "mug_01"
+        assert st["query"]["viewpoint"] == "human-left"
         bad = urllib.request.Request(base + "api/hide", data=b'{"name": "nope"}')
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(bad)

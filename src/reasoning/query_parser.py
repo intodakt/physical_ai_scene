@@ -26,13 +26,14 @@ Convert the user's question into ONLY a JSON object with exactly these keys. No 
 }
 
 Rules:
-- "relations" holds positive relations such as "closest_to", "near", "on", "under", "inside".
+- "relations" holds positive relations such as "closest_to", "near", "on", "under", "inside", "left_of", "right_of".
   "What is under the mug?" -> reference "mug", relations ["under"]; "Which pen is inside the cup?" -> target "pen", reference "cup", relations ["inside"].
 - "Where was the mug before?" -> target "mug" (time words are handled by the verifier).
 - Anything the answer must AVOID goes in "negative_constraints" as {"relation": "...", "object": "..."}.
   Words like "not", "no", "without", "far from" mean a negative constraint. NEVER write "not_near" in "relations".
 - Use an empty string "" when there is no target or no reference. Never write "...".
 - Adjectives such as "free" or "red" go in "positive_constraints".
+- Preserve object numbers, such as "smartphone 01", to identify one object. Never turn "near" into "closest_to".
 - Commands like "Go to the mug" or "Find the book" name the thing to reach: it is the "target", "reference" stays "".
 
 Examples:

@@ -183,10 +183,10 @@ class Pipeline:
     def graph(self) -> dict:
         return self.graph_engine.export()
 
-    def ask(self, question: str) -> dict:
+    def ask(self, question: str, viewpoint: str = None) -> dict:
         graph = self.graph
         t0 = time.perf_counter()
-        reasoning = s5_adapter.answer(question, graph, self.parser)                 # S5
+        reasoning = s5_adapter.answer(question, graph, self.parser, viewpoint=viewpoint)  # S5
         t_s5 = time.perf_counter() - t0
         self._check("reasoning_result", reasoning, "S5")
         t0 = time.perf_counter()

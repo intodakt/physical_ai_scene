@@ -639,7 +639,8 @@ function renderPanels(){
   $("presets").innerHTML=ST.presets.map(p=>`<button class="btn" data-p="${esc(p.id)}" title="${esc(p.question)}">${esc(p.title)} <span aria-hidden="true">›</span></button>`).join("")||'<p class="note">No scenarios for this recording.</p>';
   $("presets").querySelectorAll("button").forEach(b=>b.onclick=()=>act("Running scenario","preset",{id:b.dataset.p}));
   const labels=[...new Set(ST.twin.map(o=>o.label))];
-  const lap=labels.find(l=>/laptop/.test(l)), first=labels.find(l=>!/laptop/.test(l))||labels[0], second=labels.find(l=>l!==first&&!/laptop/.test(l));
+  const unique=l=>ST.twin.filter(o=>o.label===l).length===1;
+  const lap=labels.find(l=>/laptop/.test(l)), first=labels.find(l=>!/laptop/.test(l)&&unique(l))||labels[0], second=labels.find(l=>l!==first&&!/laptop/.test(l)&&unique(l));
   const sug=[`Go to the ${first}`,`Where is the ${second||first}?`];
   const pick=ST.twin.find(o=>!o.hidden&&/apple|orange|peach|fruit|ball|cup|mug|bottle/.test(o.label));
   if(pick)sug.splice(1,0,`Pick up the ${pick.label}`);
@@ -662,7 +663,7 @@ function renderPanels(){
       <div class="action-result ${q.validated?"":"refused"}"><strong>S6 table path ${q.validated?"allowed":"refused"} · ${esc(q.code)}</strong>
         <span>${esc(q.reason)}</span>${q.goal_warnings?.length?`<span>${q.goal_warnings.map(esc).join(" · ")}</span>`:""}</div>
       <div class="robot-result" id="robotFeedback" ${robotStatus?"":"hidden"}>${esc(robotStatus)}</div>
-      <div class="query-meta">${esc(q.parser)} · ${q.seconds}s${sim.executed?` · ${sim.success?"reached":"failed"} · ${sim.collisions} collisions`:""}</div>
+      <div class="query-meta">${esc(q.parser)}${q.viewpoint?` · ${esc(q.viewpoint.replace("human-","human from ").replace("recorded-camera","recorded camera"))}`:""} · ${q.seconds}s${sim.executed?` · ${sim.success?"reached":"failed"} · ${sim.collisions} collisions`:""}</div>
       <details><summary>Parsed question</summary><pre>${esc(JSON.stringify(q.parsed,null,1))}</pre></details>`;
   } else $("qa").innerHTML='<p class="note">Ask a question to see the answer and action.</p>';
   const f=ST.frame;
@@ -722,7 +723,7 @@ canvas.addEventListener("pointercancel",ev=>endDrag(ev,true));
 addEventListener("keydown",e=>{ if(e.key==="Escape") endDrag(e,true); });
 
 // ---------------------------------------------------------------- controls
-function ask(){ const q=$("qIn").value.trim(); if(!q){toast("Type a question first.");return;} act(`Asking: S5 (${ST?ST.parser:"…"}) → verifier → S6 action`,"ask",{question:q}); }
+function ask(){ const q=$("qIn").value.trim(); if(!q){toast("Type a question first.");return;} act(`Asking: S5 (${ST?ST.parser:"…"}) → verifier → S6 action`,"ask",{question:q,viewpoint:viewMode.startsWith("human-")?viewMode:viewMode==="recorded"?"recorded-camera":null}); }
 $("askBtn").onclick=ask; $("qIn").addEventListener("keydown",e=>{if(e.key==="Enter")ask();});
 $("waitBtn").onclick=()=>act("Still frame: rendering → S2 → S6 → S4","wait",{frames:1});
 $("resetBtn").onclick=()=>{selected=null;act("Rebuilding the twin from the recording","reset",{});};

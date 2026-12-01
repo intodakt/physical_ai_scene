@@ -65,7 +65,7 @@ class App:
         if route == "wait":
             return t.wait(int(body.get("frames", 1)))
         if route == "ask":
-            return t.ask(str(body.get("question", "")))
+            return t.ask(str(body.get("question", "")), viewpoint=body.get("viewpoint"))
         if route == "preset":
             return t.run_preset(str(body["id"]))
         if route == "planner":

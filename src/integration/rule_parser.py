@@ -19,17 +19,17 @@ STOPWORDS = {
 }
 GENERIC = {"object", "objects", "thing", "item", "something"}
 
-_NEG = re.compile(r"\b(?:not|isn't|isnt|never|without being)\s+(?:the\s+)?(near|next to|close to|on|under|beside)"
+_NEG = re.compile(r"\b(?:not|isn't|isnt|never|without being)\s+(?:the\s+)?(near|next to|close to|on|under|beside|left of|right of)"
                   r"\s+(?:the\s+|a\s+|an\s+)?([a-z][a-z ]*?)(?=$|\s+(?:and|but|that|which)\b)")
 _FAR = re.compile(r"\bfar\s+from\s+(?:the\s+|a\s+|an\s+)?([a-z][a-z ]*?)(?=$|\s+(?:and|but|that|which)\b)")
-_REL = re.compile(r"\b(on top of|on|under|below|beneath|inside|in)\s+(?:the\s+|a\s+|an\s+)?([a-z][a-z ]*?)"
+_REL = re.compile(r"\b(left of|to the left of|right of|to the right of|near|next to|close to|beside|on top of|on|under|below|beneath|inside|in)\s+(?:the\s+|a\s+|an\s+)?([a-z][a-z0-9 ]*?)"
                   r"(?=$|\s+(?:and|but|that|which)\b)")
 _CLOSEST = re.compile(r"\b(?:closest|nearest)\s+(?:to\s+)?(?:the\s+|a\s+|an\s+)?([a-z][a-z ]*?)"
                       r"(?=$|\s+(?:and|but|that|which)\b)")
 
 
 def parse_query(question: str, model=None) -> dict:
-    text = re.sub(r"[^a-z' ]", " ", question.lower())
+    text = re.sub(r"[^a-z0-9' ]", " ", question.lower())
     text = re.sub(r"\s+", " ", text).strip()
     parsed = {"intent": "find_object", "target": "", "reference": "", "relations": [],
               "positive_constraints": [], "negative_constraints": []}
@@ -53,11 +53,14 @@ def parse_query(question: str, model=None) -> dict:
         if m:
             rel = m.group(1).replace(" ", "_")
             parsed["reference"] = m.group(2).strip()
-            parsed["relations"].append({"on_top_of": "on", "below": "under", "beneath": "under", "in": "inside"}.get(rel, rel))
+            parsed["relations"].append({"on_top_of": "on", "below": "under", "beneath": "under", "in": "inside",
+                                         "left_of": "left_of", "to_the_left_of": "left_of",
+                                         "right_of": "right_of", "to_the_right_of": "right_of",
+                                         "next_to": "near", "close_to": "near", "beside": "near"}.get(rel, rel))
             text = text[:m.start()]
     words = [w for w in text.replace("'", " ").split() if w not in STOPWORDS]
     parsed["positive_constraints"] = [w for w in words if w in ADJECTIVES]
     nouns = [w for w in words if w not in ADJECTIVES]
     if nouns and nouns[-1] not in GENERIC:
-        parsed["target"] = nouns[-1]
+        parsed["target"] = " ".join(nouns[-2:]) if len(nouns) > 1 and nouns[-1].isdigit() else nouns[-1]
     return parsed

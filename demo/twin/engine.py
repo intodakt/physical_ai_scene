@@ -530,13 +530,13 @@ class Twin:
             self.pipe.cfg["action"]["planner"] = planner
             return self.state()
 
-    def ask(self, question: str) -> dict:
+    def ask(self, question: str, viewpoint: str = None) -> dict:
         with self.lock:
             question = (question or "").strip()
             if not question:
                 raise ValueError("type a question first")
             t = time.perf_counter()
-            res = self.pipe.ask(question)
+            res = self.pipe.ask(question, viewpoint=viewpoint)
             res["seconds"] = round(time.perf_counter() - t, 2)
             res["parser"] = self.pipe.parser
             self.last_query = res
@@ -731,6 +731,7 @@ class Twin:
                      "robot_request": robot_visual_request(self.last_query["question"]),
                      "verified": r.get("verification_status"), "warnings": r.get("warnings", []),
                      "parsed": r.get("llm_parsed_query"), "parser": self.last_query.get("parser"),
+                     "viewpoint": r.get("viewpoint"),
                      "target": g.get("target_object_id"), "validated": g.get("validated"),
                      "code": g.get("reason_code"), "reason": g.get("reason"), "path": g.get("path"),
                      "start": g.get("agent_start"), "goal_warnings": g.get("warnings", []),

@@ -98,6 +98,10 @@ Control** (or a school/company policy) blocks unsigned files downloaded from the
 * **Let time pass** renders a still frame (hidden objects age in S6's 10-frame memory).
 * **Ask** any question S5 understands: *Where is the mug? · Go to the book · What is closest to the
   laptop? · Find the mug that is not near the laptop · What is on the book? · Where was the mug before?*
+  S5 checks every parsed condition against the graph. Unsupported properties and ambiguous names return
+  *Cannot determine*; use an object ID such as `smartphone_01` when several objects share a name.
+  *Near* means within 30 cm; it does not mean *closest*. Left/right questions use the selected recorded
+  camera or human approach view and report that frame with the answer. Without a viewpoint, S5 asks for one.
 * **Obstacles**: *All objects* (default) makes every object except the target an S6 exclusion zone;
   *Laptop only* is the team config (`exclusion_labels: [laptop]` in `configs/s7_integration.yaml`), where
   the robot may cross every other object. S6's code is the same; only its config differs. The robot
