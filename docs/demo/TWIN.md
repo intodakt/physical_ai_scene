@@ -53,6 +53,33 @@ measured camera pose is stored with the run.
 The browser opens at http://127.0.0.1:8600. Options: `--run <run folder>`, `--parser auto|ollama|rules`,
 `--planner straight|detour`, `--port 8600`, `--no-browser`.
 
+### G1_Twin_v2 (third one-click launcher)
+
+`G1_Twin_v2.command` on macOS and `G1_Twin_v2.bat` on Windows open the separate **Twin v2** page
+on http://127.0.0.1:8603. Both use the same recording store and Python setup as `G1_Twin`.
+The original launchers still open the original page on port 8600. To use a different port, pass
+`--port <number>` after the launcher name. The v2 page adds a live **Twin ↔ S4 gap** for the selected
+object and a **Clear robot route** scenario. Its button chooses an observed target (the book first),
+checks a collision-free S6 detour, switches to the smart cleaner, and animates that validated route.
+If no route is valid, the page reports why instead of moving the robot.
+
+The route is a *simulation*: S6 verifies table navigation and counts collisions. It does not prove
+that a physical robot can grasp the object. The original `G1_Twin` keeps its original scenario list.
+
+### Measure S5 after object moves
+
+Run `python -m src.evaluation.twin_move_eval --run data/demo_store/runs/my_old_recording` to reset
+a private twin for each object, move it to both a near (≥8 cm) and far (≥35 cm) free spot, and ask
+S5 for its exact ID. Add `--parser ollama --out eval/results/s5/twin_moves_v2_ollama` to test the
+live LLM parser. Each command writes `cases.csv` and `report.json`. It measures two
+separate things: **S5 identity correctness** and the **S4 XY gap** against the commanded twin position.
+On the local `my_old_recording`, all 14 moved cases were observed and both the offline and Ollama S5
+parsers identified all 14; the median XY gap was 0.28 cm and the maximum was 4.78 cm (the far
+remote-control move).
+These are rendered-twin results,
+not tape-measured accuracy on a physical desk, and exact-ID lookups do not measure every S5 question
+type. The recording is local and is not included in Git.
+
 ## Presentation-day workflow
 
 1. Record the desk with the ZED Mini (15–30 s) and run S3 on it (as for every bag).
@@ -131,6 +158,9 @@ Control** (or a school/company policy) blocks unsigned files downloaded from the
 | `demo/twin/engine.py` | `Twin`: run → twin, edits, rendering, pipeline, questions, presets |
 | `demo/twin/server.py` | local web server (standard library) and JSON API |
 | `demo/twin/static/index.html` | 3D page, camera views, orientation and coordinate controls |
+| `demo/twin/static/index-v2.html` | separate Twin v2 page with route and live XY gap |
 | `demo/twin/static/table-robots.js` | detailed desk arm and smart cleaner, grasp and drive simulation, mount placement |
 | `G1_Twin.bat`, `G1_Twin.command` | one-click start on Windows / macOS |
+| `G1_Twin_v2.bat`, `G1_Twin_v2.command` | separate v2 launchers on port 8603 |
+| `src/evaluation/twin_move_eval.py` | recording-seeded S4 position and S5 identity evaluation after moves |
 | `tests/test_twin.py` | twin from a pipeline run: move, hide, presets, API |

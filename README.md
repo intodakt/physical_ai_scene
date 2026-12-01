@@ -34,6 +34,10 @@ Builds a 3D twin from the newest recording's pipeline output. Drag, hide or turn
 rendered and processed by the real S2 → S6 → S4 code, then ask S5 and watch S6's robot. See
 [docs/demo/TWIN.md](docs/demo/TWIN.md).
 
+For the separate **Twin v2** interface, double-click `G1_Twin_v2.command` (macOS) or
+`G1_Twin_v2.bat` (Windows). It opens on port 8603 with a moved-object accuracy readout and a safe robot route;
+the original `G1_Twin` launcher remains available.
+
 ## Quick start
 
 ```bash
