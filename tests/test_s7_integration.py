@@ -22,6 +22,8 @@ ACTION_CFG = {"agent_start": [0.25, 0.0], "exclusion_labels": ["laptop"], "exclu
     ("Find a cup that is not near the laptop", "cup", "", [{"relation": "near", "object": "laptop"}], []),
     ("Find a book far from the mug", "book", "", [{"relation": "near", "object": "mug"}], []),
     ("Go to the glass", "glass", "", [], []),
+    ("Where is remote_control_01?", "remote control 01", "", [], []),
+    ("Where is mouse_pad_01?", "mouse pad 01", "", [], []),
 ])
 def test_rule_parser_matches_s5_schema(q, target, reference, negatives, positives):
     p = rule_parser.parse_query(q)

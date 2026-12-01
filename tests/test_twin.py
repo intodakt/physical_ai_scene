@@ -106,6 +106,39 @@ def test_every_object_is_an_obstacle_by_default(run_dir, tmp_path):
     assert twin.ask(st["query"]["question"])["query"]["code"] == "OK"
 
 
+def test_clear_demo_route_is_verified_and_collision_free(run_dir, tmp_path):
+    twin = engine.Twin(run_dir, workdir=tmp_path / "route", parser="rules", demo_routes=True)
+    st = twin.run_preset("route")
+    assert st["planner"] == "detour"
+    assert st["query"]["target"] in {n["id"] for n in st["nodes"]}
+    assert st["query"]["validated"]
+    assert st["query"]["simulation"]["success"]
+    assert st["query"]["simulation"]["collisions"] == 0
+    twin.hide("book_01")
+    alternate = twin.run_preset("route")["query"]
+    assert alternate["target"] != "book_01" and alternate["simulation"]["success"]
+
+
+def test_v2_is_separate_from_classic_launcher(run_dir, tmp_path):
+    classic = server.App(run_dir, parser="rules", workdir=tmp_path / "classic")
+    v2 = server.App(run_dir, parser="rules", workdir=tmp_path / "v2", ui="v2")
+    assert "route" not in {p["id"] for p in classic.twin.presets()}
+    assert "route" in {p["id"] for p in v2.twin.presets()}
+    assert "Twin v2" in (server.STATIC / "index-v2.html").read_text()
+
+
+def test_moved_object_evaluation_records_s4_error_and_s5_identity(run_dir, tmp_path):
+    from src.evaluation.twin_move_eval import evaluate
+
+    report = evaluate(run_dir, tmp_path / "evaluation", ["book_01"])
+    assert [r["trial"] for r in report["cases"]] == ["baseline", "near", "far"]
+    assert report["cases"][1]["displacement_cm"] >= 8
+    assert report["cases"][2]["displacement_cm"] >= 35
+    assert all(r["s4_observed"] and r["identity_correct"] for r in report["cases"])
+    assert all(r["xy_error_cm"] is not None for r in report["cases"])
+    assert (tmp_path / "evaluation" / "cases.csv").exists()
+
+
 def test_http_api(run_dir, tmp_path):
     app = server.App(run_dir, parser="rules", workdir=tmp_path / "twin")
     srv = server.ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(app))

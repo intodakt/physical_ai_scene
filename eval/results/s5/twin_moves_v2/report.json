@@ -1,0 +1,46 @@
+{
+  "run": "data/demo_store/runs/my_old_recording",
+  "source_run_summary_sha256": "a0072e34aecc3681e53821eaef71292a72bee785da3899126ffdc4a8acbdf090",
+  "method": "recording-seeded rendered twin",
+  "ground_truth": "commanded twin XY; not real-world tape measurements",
+  "parser": "rules",
+  "threshold_cm": 5.0,
+  "summary": {
+    "baseline": {
+      "cases": 7,
+      "s4_observed": 7,
+      "s5_identity_correct": 7,
+      "within_5cm": 7,
+      "median_xy_error_cm": 0.14,
+      "p95_xy_error_cm": 0.26,
+      "max_xy_error_cm": 0.27
+    },
+    "moved": {
+      "cases": 14,
+      "s4_observed": 14,
+      "s5_identity_correct": 14,
+      "within_5cm": 14,
+      "median_xy_error_cm": 0.28,
+      "p95_xy_error_cm": 4.24,
+      "max_xy_error_cm": 4.78
+    },
+    "near": {
+      "cases": 7,
+      "s4_observed": 7,
+      "s5_identity_correct": 7,
+      "within_5cm": 7,
+      "median_xy_error_cm": 0.28,
+      "p95_xy_error_cm": 0.39,
+      "max_xy_error_cm": 0.39
+    },
+    "far": {
+      "cases": 7,
+      "s4_observed": 7,
+      "s5_identity_correct": 7,
+      "within_5cm": 7,
+      "median_xy_error_cm": 0.27,
+      "p95_xy_error_cm": 4.53,
+      "max_xy_error_cm": 4.78
+    }
+  }
+}

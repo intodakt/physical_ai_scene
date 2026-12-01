@@ -226,12 +226,14 @@ class Twin:
     """The editable virtual table plus the pipeline that processes it. Thread-safe (one edit at a time)."""
 
     def __init__(self, run_dir: str | Path | None = None, workdir: str | Path | None = None,
-                 parser: str = "auto", planner: Optional[str] = None, obstacles: str = "all"):
+                 parser: str = "auto", planner: Optional[str] = None, obstacles: str = "all",
+                 demo_routes: bool = False):
         from demo import runs as store
 
         self.lock = threading.RLock()
         self.workdir = Path(workdir) if workdir else store.STORE / "twin"
         self.parser_mode = parser
+        self.demo_routes = demo_routes
         self.source = load_run(run_dir or default_run())
         self._build_base()
         self.cam_xyz, self.cam_rpy = virtual_camera(self.base)
@@ -558,6 +560,10 @@ class Twin:
 
     def presets(self) -> list[dict]:
         out = []
+        if self.demo_routes and any(n.get("state") == "observed" and not n.get("virtual")
+                                    for n in self.pipe.graph["nodes"]):
+            out.append({"id": "route", "title": "Clear robot route",
+                        "question": "Go to a reachable object"})
         mug, book = self._find("mug", "cup"), self._find("book")
         laptop, glass = self._find("laptop"), self._find("glass", "bottle")
         if mug:
@@ -609,6 +615,26 @@ class Twin:
     def _block_pick(self):
         c = self._block_candidates()
         return c[0] if c else None
+
+    def _demo_route_target(self) -> str:
+        """Find a named, observed target whose S6 detour is collision free."""
+        from src.planning.action import build_action_goal, simulate
+
+        cfg = {**self.pipe.cfg["action"], "planner": "detour"}
+        graph = self.pipe.graph
+        observed = [n for n in graph["nodes"] if not n.get("virtual") and n.get("state") == "observed"
+                    and n["id"] in self.specs and n["id"] not in self.hidden]
+        counts = {label: sum(self.specs[n["id"]]["label"] == label for n in observed)
+                  for label in {self.specs[n["id"]]["label"] for n in observed}}
+        # A book makes the blocked-straight / safe-detour result easy to explain. Unique labels
+        # make the spoken S5 query unambiguous; an ID is used when a class appears twice.
+        observed.sort(key=lambda n: ("book" not in self.specs[n["id"]]["label"],
+                                     counts[self.specs[n["id"]]["label"]] != 1, n["id"]))
+        for node in observed:
+            goal = build_action_goal({"target_id": node["id"], "verification_status": True}, graph, cfg)
+            if goal["validated"] and simulate(goal, graph, cfg)["success"]:
+                return node["id"]
+        raise ValueError("No collision-free robot route is available. Move an obstacle or choose another recording.")
 
     def _block_spots(self, target: str, blocker: str) -> list:
         agent = self.pipe.cfg["action"]["agent_start"]
@@ -674,7 +700,15 @@ class Twin:
             p = {q["id"]: q for q in self.presets()}.get(pid)
             if not p:
                 raise ValueError(f"preset {pid!r} is not available for this table")
-            if pid == "slide":
+            if pid == "route":
+                target = self._demo_route_target()
+                previous_planner, previous_query = self.planner, self.last_query
+                self.planner = "detour"
+                self._action_cfg()
+                label = self.specs[target]["label"]
+                unique = sum(s["label"] == label for n, s in self.specs.items() if n not in self.hidden) == 1
+                p = {"question": f"Go to the {label}" if unique else f"Go to {target}"}
+            elif pid == "slide":
                 n = self._find("mug", "cup")
                 x, y = self.specs[n]["xy"]
                 spot = self._free_spot(n, [(x - 0.1, y - 0.12), (x - 0.1, y + 0.12), (x + 0.12, y - 0.1), (x - 0.15, y)])
@@ -695,7 +729,19 @@ class Twin:
                         break
                 else:
                     raise ValueError("no free spot on the robot's path for any object on this table")
-            return self.ask(p["question"])
+            try:
+                result = self.ask(p["question"])
+            except Exception:
+                if pid == "route":
+                    self.planner, self.last_query = previous_planner, previous_query
+                    self._action_cfg()
+                raise
+            if pid == "route" and (result["query"]["target"] != target or not result["query"]["validated"]
+                                   or not result["query"]["simulation"]["success"]):
+                self.planner, self.last_query = previous_planner, previous_query
+                self._action_cfg()
+                raise ValueError("S5 or S6 could not verify the demo route. Try a different target.")
+            return result
 
     # ------------------------------------------------------------ view model for the web page
     def state(self) -> dict:

@@ -1,0 +1,22 @@
+object_id,label,phase,trial,query,commanded_x_m,commanded_y_m,measured_x_m,measured_y_m,xy_error_cm,displacement_cm,s4_observed,s5_target,s5_verified,identity_correct,within_5cm
+smartphone_01,smartphone,baseline,baseline,Where is smartphone_01?,0.1827,-0.1456,0.1818,-0.1456,0.09,0.0,True,smartphone_01,True,True,True
+smartphone_01,smartphone,moved,near,Where is smartphone_01?,0.3027,0.0622,0.3007,0.0622,0.2,24.0,True,smartphone_01,True,True,True
+smartphone_01,smartphone,moved,far,Where is smartphone_01?,0.6327,-0.1456,0.6301,-0.1454,0.26,45.0,True,smartphone_01,True,True,True
+remote_control_01,remote control,baseline,baseline,Where is remote_control_01?,0.4703,0.0613,0.468,0.0606,0.24,0.0,True,remote_control_01,True,True,True
+remote_control_01,remote control,moved,near,Where is remote_control_01?,0.6303,0.0613,0.6273,0.0605,0.31,16.0,True,remote_control_01,True,True,True
+remote_control_01,remote control,moved,far,Where is remote_control_01?,0.9203,0.0613,0.874,0.0497,4.78,45.0,True,remote_control_01,True,True,True
+apple_01,apple,baseline,baseline,Where is apple_01?,0.4754,-0.254,0.4727,-0.2538,0.27,0.0,True,apple_01,True,True,True
+apple_01,apple,moved,near,Where is apple_01?,0.6354,-0.254,0.6315,-0.2537,0.39,16.0,True,apple_01,True,True,True
+apple_01,apple,moved,far,Where is apple_01?,0.9254,-0.254,0.886,-0.2516,3.95,45.0,True,apple_01,True,True,True
+keyboard_01,keyboard,baseline,baseline,Where is keyboard_01?,0.1622,0.1807,0.1612,0.1798,0.14,0.0,True,keyboard_01,True,True,True
+keyboard_01,keyboard,moved,near,Where is keyboard_01?,0.3222,0.1807,0.3203,0.1794,0.23,16.0,True,keyboard_01,True,True,True
+keyboard_01,keyboard,moved,far,Where is keyboard_01?,0.6122,0.1807,0.6097,0.1804,0.25,45.0,True,keyboard_01,True,True,True
+smartphone_02,smartphone,baseline,baseline,Where is smartphone_02?,0.1497,0.0084,0.1484,0.0083,0.13,0.0,True,smartphone_02,True,True,True
+smartphone_02,smartphone,moved,near,Where is smartphone_02?,0.3097,0.0084,0.3087,0.0084,0.1,16.0,True,smartphone_02,True,True,True
+smartphone_02,smartphone,moved,far,Where is smartphone_02?,0.5997,0.0084,0.5979,0.0086,0.18,45.0,True,smartphone_02,True,True,True
+book_01,book,baseline,baseline,Where is book_01?,0.3926,-0.1073,0.3904,-0.1072,0.22,0.0,True,book_01,True,True,True
+book_01,book,moved,near,Where is book_01?,0.5526,-0.1073,0.5498,-0.1073,0.28,16.0,True,book_01,True,True,True
+book_01,book,moved,far,Where is book_01?,0.8426,-0.1073,0.8376,-0.107,0.5,45.0,True,book_01,True,True,True
+mouse_pad_01,mouse pad,baseline,baseline,Where is mouse_pad_01?,0.2021,-0.3016,0.2013,-0.301,0.11,0.0,True,mouse_pad_01,True,True,True
+mouse_pad_01,mouse pad,moved,near,Where is mouse_pad_01?,0.1499,-0.3816,0.1471,-0.3789,0.39,9.6,True,mouse_pad_01,True,True,True
+mouse_pad_01,mouse pad,moved,far,Where is mouse_pad_01?,0.6521,-0.3016,0.6496,-0.3006,0.27,45.0,True,mouse_pad_01,True,True,True

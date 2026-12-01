@@ -62,5 +62,7 @@ def parse_query(question: str, model=None) -> dict:
     parsed["positive_constraints"] = [w for w in words if w in ADJECTIVES]
     nouns = [w for w in words if w not in ADJECTIVES]
     if nouns and nouns[-1] not in GENERIC:
-        parsed["target"] = " ".join(nouns[-2:]) if len(nouns) > 1 and nouns[-1].isdigit() else nouns[-1]
+        # Preserve the full compound label in IDs such as remote_control_01.
+        # The verifier joins these words with underscores before matching a graph ID.
+        parsed["target"] = " ".join(nouns) if nouns[-1].isdigit() else nouns[-1]
     return parsed

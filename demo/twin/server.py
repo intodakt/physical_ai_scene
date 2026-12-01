@@ -35,9 +35,10 @@ mimetypes.add_type("application/javascript", ".js")
 
 
 class App:
-    def __init__(self, run=None, parser="auto", planner=None, workdir=None):
-        self.parser, self.planner, self.workdir = parser, planner, workdir
-        self.twin = engine.Twin(run, parser=parser, planner=planner, workdir=workdir)
+    def __init__(self, run=None, parser="auto", planner=None, workdir=None, ui="classic"):
+        self.parser, self.planner, self.workdir, self.ui = parser, planner, workdir, ui
+        self.twin = engine.Twin(run, parser=parser, planner=planner, workdir=workdir,
+                                demo_routes=ui == "v2")
         self.swap_lock = threading.Lock()
 
     def load(self, run: str):
@@ -45,7 +46,8 @@ class App:
         if run not in allowed:
             raise ValueError(f"unknown recording {run!r}")
         with self.swap_lock:
-            self.twin = engine.Twin(allowed[run], parser=self.parser, planner=self.planner, workdir=self.workdir)
+            self.twin = engine.Twin(allowed[run], parser=self.parser, planner=self.planner, workdir=self.workdir,
+                                    demo_routes=self.ui == "v2")
         return self.twin.state()
 
     def sources(self):
@@ -106,7 +108,10 @@ def make_handler(app: App):
                     return self._send(200, app.twin.source_info())
                 if path == "/api/sources":
                     return self._send(200, app.sources())
-                rel = "index.html" if path in ("/", "/index.html") else path.lstrip("/")
+                if path in ("/", "/index.html"):
+                    rel = "index-v2.html" if app.ui == "v2" else "index.html"
+                else:
+                    rel = path.lstrip("/")
                 f = (STATIC / rel).resolve()
                 if STATIC.resolve() not in f.parents or not f.is_file():
                     return self._send(404, {"error": "not found"})
@@ -138,6 +143,8 @@ def main(argv=None):
     ap.add_argument("--run", default=None, help="pipeline run folder (default: newest in data/demo_store/runs)")
     ap.add_argument("--parser", choices=["auto", "ollama", "rules"], default="auto")
     ap.add_argument("--planner", choices=["straight", "detour"], default=None)
+    ap.add_argument("--ui", choices=["classic", "v2"], default="classic",
+                    help="classic keeps G1_Twin; v2 adds move accuracy and a clear route")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8600)
     ap.add_argument("--no-browser", action="store_true")
@@ -197,7 +204,7 @@ def main(argv=None):
     # first server's workdir while its current frame is still in memory.
     with tempfile.TemporaryDirectory(prefix=f"s5-twin-{a.port}-") as workdir:
         print("[twin] building the virtual table from the recording ...", flush=True)
-        app = App(run, a.parser, a.planner, workdir=workdir)
+        app = App(run, a.parser, a.planner, workdir=workdir, ui=a.ui)
         src = app.twin.source
         print(f"[twin] recording: {src['name']} ({len(src['objects'])} objects, frame {src['frame']}) - "
               f"S5 parser: {app.twin.pipe.parser}", flush=True)
