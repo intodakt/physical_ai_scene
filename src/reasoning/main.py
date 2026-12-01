@@ -15,6 +15,25 @@ TEMPORAL = re.compile(r"\b(before|previously|earlier|used to be|where was|where 
 MAX_ROUNDS = 2       # propose -> verify -> (correct -> verify)
 
 
+def _normalise_question(question):
+    """Correct a few unambiguous spatial-word typos before asking the parser."""
+    question = re.sub(r"\b(?:clode|clsoe)\b", "close", question, flags=re.IGNORECASE)
+    return re.sub(r"\bthats\b", "that is", question, flags=re.IGNORECASE)
+
+
+def _repair_explicit_relation(question, parsed):
+    """The explicit 'close to' phrase means NEAR, never a closest-object ranking."""
+    parsed = dict(parsed)
+    if re.search(r"\bclose\s+to\b", question, re.IGNORECASE) and parsed.get("reference"):
+        relations = parsed.get("relations", [])
+        parsed["relations"] = (["near"] if not relations else
+                               ["near" if str(r).lower().replace(" ", "_") in
+                                {"closest_to", "nearest_to", "nearest", "close_to"} else r for r in relations])
+    if str(parsed.get("target", "")).lower() in {"item", "object", "thing", "something"}:
+        parsed["target"] = ""
+    return parsed
+
+
 def _object_words(parsed):
     return [parsed.get("target", ""), parsed.get("reference", "")] + [str(n.get("object", "")) for n in parsed.get("negative_constraints", [])]
 
@@ -35,7 +54,7 @@ def _feedback(graph, parsed, result):
 def _swap(parsed, question):
     if not parsed.get("target") or not parsed.get("reference"):
         return None
-    q = question.lower()
+    q = _normalise_question(question).lower()
     if q.find(parsed["reference"].lower()) < 0 or q.find(parsed["target"].lower()) < 0:
         return None
     if q.find(parsed["reference"].lower()) > q.find(parsed["target"].lower()):
@@ -56,7 +75,7 @@ def _question_viewpoint(question, viewpoint):
 
 def _parse_coverage(question, parsed):
     """Check explicit question words independently of the parser so omissions cannot become proofs."""
-    q = question.lower()
+    q = _normalise_question(question).lower()
     relations = {str(r).lower().replace(" ", "_") for r in parsed.get("relations", [])}
     negatives = {str(n.get("relation", "")).lower().replace(" ", "_") for n in parsed.get("negative_constraints", [])}
     positives = {str(p).lower() for p in parsed.get("positive_constraints", [])}
@@ -72,7 +91,7 @@ def _parse_coverage(question, parsed):
             neg_match.group(1), neg_match.group(1)) if neg_match else "near"
         if needed not in negatives:
             return f"negative {needed} relation was omitted by the parser"
-    elif re.search(r"\b(?:near|next to|beside)\b", q) and not relations & NEAR_WORDS:
+    elif re.search(r"\b(?:near|next to|beside|close to)\b", q) and not relations & NEAR_WORDS:
         return "near relation was omitted by the parser"
     for pattern, needed in ((r"\bunder\s+(?:the\s+|a\s+|an\s+)?[a-z]", "under"),
                             (r"\binside\s+(?:the\s+|a\s+|an\s+)?[a-z]", "inside"),
@@ -89,11 +108,12 @@ def answer_question(question: str, viewpoint: str = None) -> dict:
     """Propose (LLM parse) -> verify (geometry on S4's graph) -> correct (re-ask with the verifier's reason, or swap
     target / reference) -> verify again. A correction is accepted only if it is verified and uses words from the
     question, so it can never invent an object; unknown objects are still refused."""
+    normal_question = _normalise_question(question)
     parser_question = re.sub(r"\bfrom\s+(?:the\s+)?(?:right|left|front|back)\s+(?:side\s+)?(?:of\s+the\s+table)?\b",
-                             "", question, flags=re.IGNORECASE)
+                             "", normal_question, flags=re.IGNORECASE)
     parser_question = re.sub(r"\b(?:from|in)\s+(?:the\s+)?(?:recorded\s+)?camera\s+view\b",
                              "", parser_question, flags=re.IGNORECASE)
-    parsed = parse_query(parser_question)
+    parsed = _repair_explicit_relation(normal_question, parse_query(parser_question))
     if "error" in parsed:
         result = fail(parsed["error"], "the question could not be parsed.")
         result["llm_parsed_query"] = parsed
@@ -115,7 +135,8 @@ def answer_question(question: str, viewpoint: str = None) -> dict:
     if not result["verification_status"] and len(rounds) < MAX_ROUNDS:
         candidates = []
         try:
-            again = parse_query(parser_question, feedback=_feedback(graph, parsed, result))
+            again = _repair_explicit_relation(normal_question,
+                                              parse_query(parser_question, feedback=_feedback(graph, parsed, result)))
             if "error" not in again and again != parsed:
                 candidates.append(("re-asked the parser with the verifier's reason", again))
         except TypeError:                     # a parser without feedback support (offline rules parser)

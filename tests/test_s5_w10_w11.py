@@ -93,6 +93,19 @@ def test_near_is_not_silently_treated_as_closest(graph):
     assert not r["verification_status"] and "within 0.30 m" in r["computed_facts"]
 
 
+def test_misspelled_close_to_cannot_become_closest(graph, monkeypatch):
+    s5 = s5_adapter._load_s5()
+    bad = {"intent": "find_object", "target": "item", "reference": "laptop", "relations": ["closest_to"],
+           "positive_constraints": [], "negative_constraints": []}
+    monkeypatch.setattr(s5, "load_graph", lambda *a, **k: graph)
+    monkeypatch.setattr(s5, "parse_query", lambda q, feedback=None: dict(bad))
+    r = s5.answer_question("find an item thats clode to laptop")
+    assert not r["verification_status"]
+    assert r["llm_parsed_query"]["relations"] == ["near"]
+    assert "within 0.30 m" in r["computed_facts"]
+    assert r["answer_kind"] == "no_match" and "Nearest is" in r["final_answer"]
+
+
 def test_unsupported_negative_or_positive_cannot_verify(graph):
     s5 = s5_adapter._load_s5()
     negative = s5.filter_not_near(graph, "box", [{"relation": "behind", "object": "laptop"}])

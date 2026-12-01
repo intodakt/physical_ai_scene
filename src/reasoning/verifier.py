@@ -253,8 +253,14 @@ def find_near(graph, reference_text, target_text="", only_free=False, negatives=
         return error
     hits = [(c, distance(c, ref)) for c in candidates if distance(c, ref) < NEAR_THRESHOLD]
     if not hits:
-        return fail(f"no '{target_text or 'object'}' is within {NEAR_THRESHOLD:.2f} m of {ref['id']}",
-                    f"nothing matching the question is near the {reference_text}.")
+        ranked = sorted(((c, distance(c, ref)) for c in candidates), key=lambda item: item[1])
+        nearest = f" Nearest is {ranked[0][0]['id']} at {ranked[0][1]:.2f} m." if ranked else ""
+        result = fail(f"no '{target_text or 'object'}' is within {NEAR_THRESHOLD:.2f} m of {ref['id']};" + nearest,
+                      f"nothing matching the question is near the {reference_text}.")
+        result["final_answer"] = (f"No {target_text or 'object'} is within {NEAR_THRESHOLD:.2f} m of "
+                                  f"{ref['id']}.{nearest}")
+        result["answer_kind"] = "no_match"
+        return result
     if len(hits) != 1:
         return _ambiguous(f"{target_text or 'object'} near {reference_text}", [c for c, _ in hits])
     node, dist = hits[0]

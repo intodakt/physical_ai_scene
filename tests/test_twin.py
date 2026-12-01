@@ -46,6 +46,19 @@ def test_twin_matches_the_measured_objects(twin):
     assert {"laptop", "cylinder", "box"} <= {o["kind"] for o in st["twin"]}
 
 
+def test_flat_twin_geometry_has_resolvable_depth(twin):
+    spec = twin.specs["book_01"]
+    original = dict(spec)
+    try:
+        spec.update(geometry="mask_plane_flat", dropout=0.85, size=(0.12, 0.09, 0.005))
+        rendered = next(s for s in twin._visible_specs() if s["name"] == "book_01")
+        assert rendered["size"][2] >= 0.02 and rendered["dropout"] == 0.0
+        assert spec["size"][2] == 0.005  # displayed geometry is not inflated
+    finally:
+        spec.clear()
+        spec.update(original)
+
+
 def test_move_keeps_identity_and_reports_moved(twin):
     x, y = twin.specs["mug_01"]["xy"]
     st = twin.move("mug_01", x - 0.1, y - 0.1)

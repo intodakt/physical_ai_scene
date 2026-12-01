@@ -378,7 +378,14 @@ class Twin:
             self._step("Twin built from the recording", [])   # 2 frames so S4 relations settle
 
     def _visible_specs(self) -> list:
-        return [copy.deepcopy(s) for n, s in self.specs.items() if n not in self.hidden]
+        specs = [copy.deepcopy(s) for n, s in self.specs.items() if n not in self.hidden]
+        for s in specs:
+            if s["kind"] == "box" and s.get("geometry") == "mask_plane_flat":
+                # A 5 mm source estimate falls below S2's 8 mm desk-plane margin. Give the
+                # synthetic depth frame a resolvable top while keeping the visible twin unchanged.
+                s["size"] = (*s["size"][:2], max(s["size"][2], 0.02))
+                s["dropout"] = 0.0
+        return specs
 
     def _render(self) -> Path:
         from src.preprocessing import mock_data
@@ -396,7 +403,7 @@ class Twin:
 
     def _step(self, action: str, changes: list) -> dict:
         d = self._render()
-        rec = self.pipe.process(d)
+        rec = self.pipe.process(d, use_source_ids=True)
         self.last_frame = {"dir": d, **rec}
         return rec
 
@@ -729,7 +736,8 @@ class Twin:
                 r, g = self.last_query["reasoning_result"], self.last_query["action_goal"]
                 q = {"question": self.last_query["question"], "answer": r.get("final_answer"),
                      "robot_request": robot_visual_request(self.last_query["question"]),
-                     "verified": r.get("verification_status"), "warnings": r.get("warnings", []),
+                     "verified": r.get("verification_status"), "answer_kind": r.get("answer_kind"),
+                     "warnings": r.get("warnings", []),
                      "parsed": r.get("llm_parsed_query"), "parser": self.last_query.get("parser"),
                      "viewpoint": r.get("viewpoint"),
                      "target": g.get("target_object_id"), "validated": g.get("validated"),

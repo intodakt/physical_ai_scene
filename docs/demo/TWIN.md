@@ -100,7 +100,9 @@ Control** (or a school/company policy) blocks unsigned files downloaded from the
   laptop? · Find the mug that is not near the laptop · What is on the book? · Where was the mug before?*
   S5 checks every parsed condition against the graph. Unsupported properties and ambiguous names return
   *Cannot determine*; use an object ID such as `smartphone_01` when several objects share a name.
-  *Near* means within 30 cm; it does not mean *closest*. Left/right questions use the selected recorded
+  *Near* means within 30 cm; if nothing qualifies, the answer names the nearest object without
+  sending an action goal. Common spelling slips such as *clode to* are read as *close to*, never
+  *closest to*. Left/right questions use the selected recorded
   camera or human approach view and report that frame with the answer. Without a viewpoint, S5 asks for one.
 * **Obstacles**: *All objects* (default) makes every object except the target an S6 exclusion zone;
   *Laptop only* is the team config (`exclusion_labels: [laptop]` in `configs/s7_integration.yaml`), where
@@ -111,6 +113,9 @@ Control** (or a school/company policy) blocks unsigned files downloaded from the
 * **Views**: table, recorded camera, robot overview, front, left, right, rear, top, and saved user views. *Human from right/left/back/front* places the viewing camera at that table edge; the selected-object panel then shows left/right and near/far from that person's view. Camera changes do not move either model.
 * **Recorded camera** uses S1's optical transform and intrinsics. Desk-plane calibration estimates height and pitch only, so this view says *horizontal pose unknown* until measured camera X, Y, and yaw are entered under *View controls*. Those values are saved in this browser for the selected recording. The camera frustum is shown in other views.
 * **Coordinates**: the optional 10 cm XY grid has number labels laid flat along two table edges, so they do not draw over the models. The footer shows X/Y under the mouse. The selected-object panel shows twin X/Y/Z in metres and yaw, plus S4's latest measured centre. Arm mount X/Y and nearest-object clearance are in *View controls*.
+  The renderer gives thin, mask-reconstructed objects enough synthetic depth for S2 to measure them;
+  the visible model keeps its original thickness. Rendered detections carry their twin source ID so
+  two objects with the same label retain the correct S4 positions when one disappears or moves.
 * **Pipeline's 3D boxes** shows S4's nodes (dashed yellow = occluded, remembered position).
 * **Backup scenarios**: slide the mug, hide the book, move the glass past the laptop, and **block the
   path** (an object is slid onto the robot's line to a target that was reachable), each followed by its question.

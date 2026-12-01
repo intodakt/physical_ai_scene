@@ -111,7 +111,7 @@ class Pipeline:
         return load_semantic_observations(path, skipped), skipped, path
 
     # ------------------------------------------------------------ per frame
-    def process(self, frame_dir, T_map_camera=None, force_tf=False) -> dict:
+    def process(self, frame_dir, T_map_camera=None, force_tf=False, use_source_ids=False) -> dict:
         frame_dir = Path(frame_dir)
         name = frame_dir.name
         t = {}
@@ -129,6 +129,13 @@ class Pipeline:
         result = process_frame(frame, obs, self.s2_cfg)                     # S2
         payload = {"frame": name, "timestamp": frame.timestamp, "frame_id": frame.frame_id, **result.to_dict()}
         payload["rejected"] = skipped + payload["rejected"]
+        if use_source_ids:
+            hints = {d["detection_id"]: d["source_object_name"]
+                     for d in json.loads(Path(obs_path).read_text(encoding="utf-8")).get("detections", [])
+                     if d.get("source_object_name")}
+            for obj in payload["objects"]:
+                if obj.get("source_observation_id") in hints:
+                    obj["persistent_id"] = hints[obj["source_observation_id"]]
         t["s2_fusion"] = time.perf_counter() - t0
 
         t0 = time.perf_counter()

@@ -177,6 +177,19 @@ class MultiTermTracker:
         self.last_motion, self.events = {}, []
         live = [t for t in self.tracks if t.state != "removed"]
         C = self._cost(live, objects)
+        # The virtual twin knows which rendered detection came from which source object.
+        # When supplied, keep that identity even if another object with the same label
+        # disappears or the objects cross. Real camera detections have no such hint.
+        hints = {j: o.get("persistent_id") for j, o in enumerate(objects) if o.get("persistent_id")}
+        if len(set(hints.values())) != len(hints):
+            raise ValueError("duplicate source identity hints in one frame")
+        hinted_ids = set(hints.values())
+        for i, track in enumerate(live):
+            for j in range(len(objects)):
+                if j in hints:
+                    C[i, j] = -1.0 if track.persistent_id == hints[j] else FORBIDDEN
+                elif track.persistent_id in hinted_ids:
+                    C[i, j] = FORBIDDEN
         matched_t, matched_o = set(), set()
         if live and objects:
             for i, j in zip(*linear_sum_assignment(C)):
@@ -224,7 +237,13 @@ class MultiTermTracker:
         for j, o in enumerate(objects):
             if j in matched_o:
                 continue
-            old = self._from_long_memory(o)
+            hint = hints.get(j)
+            if hint:
+                old = next((t for t in self.lost if t.persistent_id == hint), None)
+                if old is not None:
+                    self.lost.remove(old)
+            else:
+                old = self._from_long_memory(o)
             if old is not None:                      # W10: an object hidden longer than the TTL comes back
                 c = _center(o)
                 old.center, old.state, old.missed, old.hits, old.last_seen, old.velocity = c, "observed", 0, old.hits + 1, ts, np.zeros(3)
@@ -236,8 +255,14 @@ class MultiTermTracker:
                 self._rest_and_lift(old, o, ts, True)
                 continue
             label = o["semantic_label"]
-            self._counts[label] = self._counts.get(label, 0) + 1
-            pid = f"{label.replace(' ', '_')}_{self._counts[label]:02d}"
+            if hint:
+                pid = hint
+                suffix = hint.rsplit("_", 1)[-1]
+                if suffix.isdigit():
+                    self._counts[label] = max(self._counts.get(label, 0), int(suffix))
+            else:
+                self._counts[label] = self._counts.get(label, 0) + 1
+                pid = f"{label.replace(' ', '_')}_{self._counts[label]:02d}"
             c = _center(o)
             t = Track(pid, label, set(o.get("label_candidates") or []) | {label}, c, _size(o),
                       float(o.get("fused_confidence") or 0.0), ts, ts, history=[(ts, [round(float(x), 4) for x in c])],

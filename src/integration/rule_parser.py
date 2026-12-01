@@ -14,7 +14,7 @@ ADJECTIVES = {
 STOPWORDS = {
     "which", "what", "where", "is", "are", "the", "a", "an", "find", "show", "me", "that", "to",
     "go", "pick", "up", "move", "bring", "get", "locate", "please", "there", "it", "of", "s",
-    "object", "objects", "thing", "item", "can", "you", "i", "my", "for", "one",
+    "object", "objects", "thing", "item", "can", "you", "i", "my", "for", "one", "thats",
     "was", "were", "before", "previously", "earlier", "originally", "used", "be", "now", "lying", "sitting", "standing",
 }
 GENERIC = {"object", "objects", "thing", "item", "something"}

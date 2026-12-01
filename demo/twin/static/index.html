@@ -654,9 +654,9 @@ function renderPanels(){
   const q=ST.query;
   if(q){
     const sim=q.simulation||{};
-    const target=q.verified?(q.target?friendly(q.target):"Answer verified"):"Cannot determine";
+    const target=q.verified?(q.target?friendly(q.target):"Answer verified"):q.answer_kind==="no_match"?"No nearby match":"Cannot determine";
     $("qa").innerHTML=`<div class="q">“${esc(q.question)}”</div>
-      <div class="answer-label ${q.verified?"":"unverified"}">${q.verified?"Verified answer":"Unverified answer"}</div>
+      <div class="answer-label ${q.verified?"":"unverified"}">${q.verified?"Verified answer":q.answer_kind==="no_match"?"No match":"Unverified answer"}</div>
       <div class="answer-target">${esc(target)}</div>
       <p class="answer-text">${esc(q.answer)}</p>
       ${q.warnings?.length?`<p class="answer-warnings">${q.warnings.map(esc).join(" · ")}</p>`:""}
