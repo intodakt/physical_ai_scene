@@ -1,0 +1,10 @@
+{
+  "detector": "yolov8s-worldv2.pt",
+  "segmenter": "sam2_t.pt",
+  "prompts": ["laptop", "coffee mug", "book", "bottle", "drinking glass", "egg", "apple", "smartphone", "calculator",
+              "remote control", "game controller", "keyboard", "mouse", "multimeter"],
+  "confidence": 0.25,
+  "iou": 0.5,
+  "image_size": 640,
+  "max_detections": 30
+}

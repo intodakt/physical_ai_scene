@@ -18,6 +18,7 @@ depth_reliability:     # Week 7: transparent / reflective objects (glass)
   plane_leak_margin_m: 0.012
   min_genuine_ratio: 0.10    # below this, depth points are noise -> use mask + desk plane
   mask_plane_fallback: true  # place unusable-depth objects from mask + desk plane
+  sparse_mask_plane_fallback: true  # W15: also place small objects with too few depth points (egg) from mask + plane
   spike_filter: true         # Week 9: drop specular depth spikes (> max(3·σ_Z, 1 cm) from the 5x5 median)
   spike_filter_max_leak: 0.3 # ...but not on see-through objects, whose local median is the desk
 
@@ -45,3 +46,8 @@ fusion:
 tf_map_camera_link:
   xyz: [0.0, 0.0, 0.8]
   rpy: [0.0, 0.5, 0.0]   # roll, pitch, yaw (rad)
+
+mask_box:               # W15: the 3D box must match the S3 mask (src/fusion_3d/mask_box.py)
+  enabled: true
+  min_iou: 0.8          # projected depth box vs mask; below this the footprint is rebuilt from the mask
+  min_gain: 0.05        # the mask box is used only if it matches the mask this much better

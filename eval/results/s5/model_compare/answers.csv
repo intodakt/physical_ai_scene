@@ -1,0 +1,41 @@
+config,wording,n,type,question,expected,answer,target,verdict,seconds
+rules,plain,1,where,Where is the laptop?,laptop_01,"The laptop is laptop_01 at x=0.74, y=0.16, z=0.10 m, on desk_01.",laptop_01,correct,0.0
+rules,plain,2,where,Where is the mug?,mug_01,"The mug is mug_01 at x=0.40, y=-0.02, z=0.05 m, on desk_01.",mug_01,correct,0.0
+rules,plain,3,where,Where is the book?,book_01,"The book is book_01 at x=0.58, y=-0.26, z=0.02 m, on desk_01.",book_01,correct,0.0
+rules,plain,4,where,Where is the multimeter?,multimeter_01,"The multimeter is multimeter_01 at x=0.47, y=0.10, z=0.03 m, on desk_01.",multimeter_01,correct,0.0
+rules,plain,5,where,Where is the glass?,glass_01,"The glass is glass_01 at x=0.62, y=0.36, z=0.06 m, on desk_01.",glass_01,correct,0.0
+rules,plain,6,closest,What is closest to the mug?,multimeter_01,"The closest object to the mug is multimeter_01, verified at 0.14 meters.",multimeter_01,correct,0.0
+rules,plain,7,closest,What is closest to the book?,mug_01,"The closest object to the book is mug_01, verified at 0.30 meters.",mug_01,correct,0.0
+rules,plain,8,closest,What is closest to the multimeter?,mug_01,"The closest object to the multimeter is mug_01, verified at 0.14 meters.",mug_01,correct,0.0
+rules,plain,9,closest,What is closest to the glass?,laptop_01,"The closest object to the glass is laptop_01, verified at 0.23 meters.",laptop_01,correct,0.0
+rules,plain,10,unknown,Where is the banana?,REFUSE,Cannot determine: 'banana' is not in the scene graph.,,correct,0.0
+rules,plain,11,unknown,Where is the scissors?,REFUSE,Cannot determine: 'scissors' is not in the scene graph.,,correct,0.0
+rules,plain,12,unknown,Where is the stapler?,REFUSE,Cannot determine: 'stapler' is not in the scene graph.,,correct,0.0
+rules,plain,13,left_right,What is left of the laptop?,mug_01|book_01|multimeter_01|glass_01,"Left of the laptop from the person at (0.70, -0.95) m: glass_01, book_01, multimeter_01, mug_01.",glass_01,correct,0.0
+rules,plain,14,left_right,What is right of the mug?,laptop_01|book_01|glass_01,"Right of the mug from the person at (0.70, -0.95) m: book_01, glass_01, laptop_01.",book_01,correct,0.0
+rules,plain,15,left_right,What is left of the book?,mug_01|multimeter_01,"Left of the book from the person at (0.70, -0.95) m: multimeter_01, mug_01.",multimeter_01,correct,0.0
+rules,plain,16,left_right,What is right of the multimeter?,laptop_01|book_01|glass_01,"Right of the multimeter from the person at (0.70, -0.95) m: book_01, glass_01, laptop_01.",book_01,correct,0.0
+rules,plain,17,before,Where was the mug before?,previous place,"Before t=1000000001.5, mug_01 was at x=0.52, y=-0.01, z=0.05 m; it moved 0.12 m to x=0.40, y=-0.02, z=0.05 m.",mug_01,correct,0.0
+rules,plain,18,before,Where was the book before?,previous place,"Before t=1000000004.0, book_01 was at x=0.70, y=-0.26, z=0.02 m; it moved 0.12 m to x=0.58, y=-0.26, z=0.02 m.",book_01,correct,0.0
+rules,plain,19,go_to,Go to the glass,glass_01,"The glass is glass_01 at x=0.62, y=0.36, z=0.06 m, on desk_01.",glass_01,correct,0.0
+rules,plain,20,go_to,Go to the multimeter,multimeter_01,"The multimeter is multimeter_01 at x=0.47, y=0.10, z=0.03 m, on desk_01.",multimeter_01,correct,0.0
+rules,paraphrased,1,where,Can you tell me where I left the laptop?,laptop_01,"The laptop is laptop_01 at x=0.74, y=0.16, z=0.10 m, on desk_01.",laptop_01,correct,0.0
+rules,paraphrased,2,where,Can you tell me where I left the mug?,mug_01,"The mug is mug_01 at x=0.40, y=-0.02, z=0.05 m, on desk_01.",mug_01,correct,0.0
+rules,paraphrased,3,where,Can you tell me where I left the book?,book_01,"The book is book_01 at x=0.58, y=-0.26, z=0.02 m, on desk_01.",book_01,correct,0.0
+rules,paraphrased,4,where,Can you tell me where I left the multimeter?,multimeter_01,"The multimeter is multimeter_01 at x=0.47, y=0.10, z=0.03 m, on desk_01.",multimeter_01,correct,0.0
+rules,paraphrased,5,where,Can you tell me where I left the glass?,glass_01,"The glass is glass_01 at x=0.62, y=0.36, z=0.06 m, on desk_01.",glass_01,correct,0.0
+rules,paraphrased,6,closest,Which thing sits nearest to the mug?,multimeter_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
+rules,paraphrased,7,closest,Which thing sits nearest to the book?,mug_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
+rules,paraphrased,8,closest,Which thing sits nearest to the multimeter?,mug_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
+rules,paraphrased,9,closest,Which thing sits nearest to the glass?,laptop_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
+rules,paraphrased,10,unknown,Could you find my banana on the table?,REFUSE,Cannot determine: nothing is on the table.,,correct,0.0
+rules,paraphrased,11,unknown,Could you find my scissors on the table?,REFUSE,Cannot determine: nothing is on the table.,,correct,0.0
+rules,paraphrased,12,unknown,Could you find my stapler on the table?,REFUSE,Cannot determine: nothing is on the table.,,correct,0.0
+rules,paraphrased,13,left_right,What do I see on the left side of the laptop?,mug_01|book_01|multimeter_01|glass_01,Cannot determine: nothing is on the left side of the laptop.,,refused,0.0
+rules,paraphrased,14,left_right,What do I see on the right side of the mug?,laptop_01|book_01|glass_01,Cannot determine: nothing is on the right side of the mug.,,refused,0.0
+rules,paraphrased,15,left_right,What do I see on the left side of the book?,mug_01|multimeter_01,Cannot determine: nothing is on the left side of the book.,,refused,0.0
+rules,paraphrased,16,left_right,What do I see on the right side of the multimeter?,laptop_01|book_01|glass_01,Cannot determine: nothing is on the right side of the multimeter.,,refused,0.0
+rules,paraphrased,17,before,"Where did the mug sit earlier, before it was moved?",previous place,Cannot determine: 'moved' is not in the scene graph.,,refused,0.0
+rules,paraphrased,18,before,"Where did the book sit earlier, before it was moved?",previous place,Cannot determine: 'moved' is not in the scene graph.,,refused,0.0
+rules,paraphrased,19,go_to,Please drive over to the glass.,glass_01,"The glass is glass_01 at x=0.62, y=0.36, z=0.06 m, on desk_01.",glass_01,correct,0.0
+rules,paraphrased,20,go_to,Please drive over to the multimeter.,multimeter_01,"The multimeter is multimeter_01 at x=0.47, y=0.10, z=0.03 m, on desk_01.",multimeter_01,correct,0.0

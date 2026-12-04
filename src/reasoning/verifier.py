@@ -326,6 +326,48 @@ def find_related(graph, relation, reference_text, target_text=""):
                [best, ref])
 
 
+TABLE_CENTRE = (0.7, 0.0)        # map frame: middle of the desk (renderer desk 0.05..1.35 x -0.55..0.55 m)
+SIDE_MARGIN_M = 0.08             # left / right only when the objects are this far apart sideways
+HUMAN_SIDES = {"human-right": (0.7, -1.22), "human-left": (0.7, 1.22), "human-back": (-0.72, 0.0), "human-front": (2.02, 0.0)}
+
+
+def viewer_frame(viewpoint):
+    """Where a person stands and which way they look, from a viewpoint name (W15: left / right are a person's).
+
+    ``human-right`` / ``-left`` / ``-back`` / ``-front``: a person at that side of the table, looking at its centre;
+    ``person:x,y``: a person standing at map (x, y), looking at the table centre;
+    ``person:x,y,yaw_deg``: the same, looking along yaw (0° = +x).
+    Returns (origin, forward, right, description) or None. Right = forward turned 90° clockwise seen from above.
+    """
+    if not viewpoint:
+        return None
+    vp = str(viewpoint)
+    if vp in HUMAN_SIDES:
+        x, y = HUMAN_SIDES[vp]
+        fx, fy = TABLE_CENTRE[0] - x, TABLE_CENTRE[1] - y
+        name = vp.replace("human-", "human from ")
+    elif vp.startswith("person:"):
+        try:
+            vals = [float(v) for v in vp[7:].split(",")]
+        except ValueError:
+            return None
+        if len(vals) not in (2, 3) or not all(math.isfinite(v) for v in vals):
+            return None
+        x, y = vals[:2]
+        if len(vals) == 3:
+            fx, fy = math.cos(math.radians(vals[2])), math.sin(math.radians(vals[2]))
+        else:
+            fx, fy = TABLE_CENTRE[0] - x, TABLE_CENTRE[1] - y
+        name = f"the person at ({x:.2f}, {y:.2f}) m"
+    else:
+        return None
+    length = math.hypot(fx, fy)
+    if length < 1e-6:
+        return None
+    forward = (fx / length, fy / length)
+    return (x, y), forward, (forward[1], -forward[0]), name
+
+
 def find_side(graph, side, reference_text, target_text, viewpoint):
     refs = find_nodes_by_name(graph, reference_text)
     if not refs:
@@ -342,27 +384,40 @@ def find_side(graph, side, reference_text, target_text, viewpoint):
         else:
             hits = [(n, None) for n in candidates if has_edge(graph, ref["id"], "left_of", n["id"])]
         frame = "recorded camera"
-    elif viewpoint in {"human-right", "human-left", "human-back", "human-front"}:
-        approach = {"human-right": (.7, -1.22), "human-left": (.7, 1.22),
-                    "human-back": (-.72, 0), "human-front": (2.02, 0)}[viewpoint]
-        fx, fy = .7 - approach[0], -approach[1]
-        length = math.hypot(fx, fy)
-        right = (fy / length, -fx / length)
-        lateral = lambda n: (n["pose_map"][0] - .7) * right[0] + n["pose_map"][1] * right[1]
+    elif viewer_frame(viewpoint) is not None:
+        origin, forward, right, frame = viewer_frame(viewpoint)
+        lateral = lambda n: (n["pose_map"][0] - origin[0]) * right[0] + (n["pose_map"][1] - origin[1]) * right[1]
         hits = [(n, lateral(n) - lateral(ref)) for n in candidates
-                if (lateral(n) - lateral(ref) < -0.08 if side == "left_of" else lateral(n) - lateral(ref) > 0.08)]
-        frame = viewpoint.replace("human-", "human from ")
+                if (lateral(n) - lateral(ref) < -SIDE_MARGIN_M if side == "left_of" else lateral(n) - lateral(ref) > SIDE_MARGIN_M)]
+    elif str(viewpoint).startswith("person"):
+        return fail("the person's position is unknown", "place the person next to the table first.")
     else:
         return fail("left/right requires a viewpoint", "choose the recorded camera or a human approach view.")
     if not hits:
-        return fail(f"no '{target_text or 'object'}' is {side.replace('_', ' ')} {ref['id']} from {frame}",
-                    f"nothing matching the question is {side.replace('_', ' ')} the {reference_text} from {frame}.")
+        res = fail(f"no '{target_text or 'object'}' is {side.replace('_', ' ')} {ref['id']} from {frame}",
+                   f"nothing matching the question is {side.replace('_', ' ')} the {reference_text} from {frame}.")
+        res["final_answer"] = f"Nothing is {side.replace('_', ' ')} the {reference_text} from {frame}."
+        res["answer_kind"] = "no_match"
+        return res
+    if len(hits) != 1 and target_text:
+        return _ambiguous(f"{target_text} {side} {reference_text} from {frame}", [n for n, _ in hits])
     if len(hits) != 1:
-        return _ambiguous(f"{target_text or 'object'} {side} {reference_text} from {frame}", [n for n, _ in hits])
+        # "What is left of the laptop?" names no object: every match is the answer, nearest one first
+        hits.sort(key=lambda h: abs(h[1]) if h[1] is not None else 0.0)
+        ids = ", ".join(n["id"] for n, _ in hits)
+        res = _ok(hits[0][0], f"{len(hits)} objects {side} {ref['id']} from {frame}: {ids}",
+                  f"{side.replace('_', ' ').capitalize()} the {reference_text} from {frame}: {ids}.",
+                  [n for n, _ in hits] + [ref])
+        res["answer_kind"] = "list"
+        res["candidates"] = [n["id"] for n, _ in hits]
+        return res
     node, delta = hits[0]
     evidence = f"lateral delta {delta:.2f} m" if delta is not None else "active S4 camera left_of edge"
     return _ok(node, f"{node['id']} {side} {ref['id']} from {frame}; {evidence}",
                f"{node['id']} is {side.replace('_', ' ')} {ref['id']} from {frame}.", [node, ref])
+
+
+REST_S = 1.0     # a position held at least this long is a resting place (shorter: passing through)
 
 
 def where_before(graph, target_text):
@@ -379,7 +434,11 @@ def where_before(graph, target_text):
     ended_txt = "; ".join(f"was {e['predicate']} {e['target']} until t={e['end_time']}" for e in ended[-3:])
     now = node["pose_map"]
     if len(hist) >= 2:
-        prev, cur = hist[-2], hist[-1]
+        cur = hist[-1]
+        # S4 adds an entry whenever the object moved > 2 cm, also while it is being carried. The place it was
+        # "before" is the last one it stayed at for at least REST_S, not a point it passed through (W15 fix).
+        prev = next((hist[i] for i in range(len(hist) - 2, -1, -1)
+                     if float(hist[i + 1]["t"]) - float(hist[i]["t"]) >= REST_S), hist[0])
         moved = math.dist(prev["pose_map"], cur["pose_map"])
         px, py, pz = prev["pose_map"]
         facts = (f"pose_history: {len(hist)} positions; previous [{px:.2f}, {py:.2f}, {pz:.2f}] from t={prev['t']}, "

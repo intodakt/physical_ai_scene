@@ -3,8 +3,8 @@
 How it works
 ------------
 1. ``load_run`` reads what the pipeline measured on a recording: S2's 3D objects (centre, size, yaw,
-   label) of the frame with the most objects, the recording's colour image and its map-frame point
-   cloud (``points/<frame>.npz``).
+   label) of the frame with the most objects plus every object S6 tracked in other frames, the
+   recording's colour image and its map-frame point cloud (``points/<frame>.npz``).
 2. ``Twin`` turns every object into a simple shape (box, cylinder, laptop) placed exactly where S2
    measured it. This is the virtual table.
 3. Every edit (move, hide, show) is rendered back into an RGB-D frame + object masks with S2's
@@ -106,6 +106,7 @@ def load_run(run_dir: str | Path) -> dict:
     frame_dir = Path(best["frame_dir"])
     if not frame_dir.is_absolute():
         frame_dir = REPO / frame_dir
+    objects = collect_objects(run_dir, frames, best, objs["objects"])
     rgb = None
     if (frame_dir / "rgb.png").exists():
         rgb = np.array(Image.open(frame_dir / "rgb.png").convert("RGB"))
@@ -128,8 +129,43 @@ def load_run(run_dir: str | Path) -> dict:
         if T is not None:
             camera_tf = {"method": "frame_metadata", "T_map_camera": T}
     return {"run": run_dir, "name": summary.get("dataset") or run_dir.name, "frame": best["frame"],
-            "objects": objs["objects"], "rgb": rgb, "cloud": cloud, "frame_dir": frame_dir, "T_map_camera": T,
+            "objects": objects, "rgb": rgb, "cloud": cloud, "frame_dir": frame_dir, "T_map_camera": T,
             "camera_tf": camera_tf, "session_meta": summary.get("session_meta", {})}
+
+
+def _abs(p) -> Path:
+    p = Path(p)
+    return p if p.is_absolute() else REPO / p
+
+
+def collect_objects(run_dir: Path, frames: list, best: dict, best_objects: list, same_m: float = 0.06) -> list:
+    """Every object S6 tracked in the recording, not only those of the richest frame (W15, the missing egg).
+
+    The richest frame's objects come first. An object (persistent ID) that is missing there is added from the
+    latest frame it was seen in, unless an object with the same label already stands within ``same_m`` of it
+    (an ID switch, not a second object). Each added object keeps its own frame (``_frame``, ``_frame_dir``) so
+    the twin can read its mask and colour from the right image."""
+    out = [dict(o, _frame=best["frame"], _frame_dir=str(_abs(best["frame_dir"]))) for o in best_objects]
+    have = {o.get("persistent_id") for o in out}
+
+    def xy(o):
+        return ((o.get("box_map") or {}).get("center") or o.get("centroid_map") or [0.0, 0.0])[:2]
+
+    for f in reversed(frames):
+        if f is best:
+            continue
+        p = run_dir / "objects" / f"{f['frame']}_objects.json"
+        if not p.exists():
+            continue
+        for o in json.loads(p.read_text(encoding="utf-8")).get("objects", []):
+            pid = o.get("persistent_id")
+            if pid in have or not (o.get("box_map") or o.get("centroid_map")):
+                continue
+            have.add(pid)
+            if any(math.dist(xy(o), xy(q)) < same_m and q.get("semantic_label") == o.get("semantic_label") for q in out):
+                continue
+            out.append(dict(o, _frame=f["frame"], _frame_dir=str(_abs(f["frame_dir"])), _added_from_other_frame=True))
+    return out
 
 
 def _colour(obj: dict, rgb: Optional[np.ndarray], frame_dir: Optional[Path] = None) -> tuple:
@@ -259,10 +295,17 @@ class Twin:
             overrides = json.loads(self._labels_file().read_text(encoding="utf-8"))
         except Exception:
             overrides = {}
-        view = photo.View.try_open(src["frame_dir"], src.get("T_map_camera"))
+        views: dict = {}
         self.photos, self.base, counts = {}, [], {}
         for o in src["objects"]:
-            spec = spec_from_object(o, src["rgb"], src["frame_dir"])
+            fd = Path(o.get("_frame_dir") or src["frame_dir"])
+            if fd not in views:
+                views[fd] = photo.View.try_open(fd, src.get("T_map_camera"))
+            view = views[fd]
+            rgb = src["rgb"] if fd == Path(src["frame_dir"]) or view is None else view.rgb
+            spec = spec_from_object(o, rgb, fd)
+            if o.get("_added_from_other_frame"):
+                spec["from_frame"] = o.get("_frame")
             orig = spec["name"]
             new = overrides.get(orig)
             if new:
@@ -743,6 +786,13 @@ class Twin:
                 raise ValueError("S5 or S6 could not verify the demo route. Try a different target.")
             return result
 
+    def _path_rule(self) -> dict:
+        """The numbers behind S6's path choice, for the 'How S6 chose this path' panel."""
+        a = self.pipe.cfg["action"]
+        return {"planner": a.get("planner", "straight"), "zone_margin_m": a.get("exclusion_margin_m", 0.03),
+                "clearance_m": a.get("clearance_m", 0.0), "grid_m": a.get("grid_m", 0.01),
+                "workspace": a.get("workspace_bounds", [0.0, 1.4, -0.6, 0.6])}
+
     # ------------------------------------------------------------ view model for the web page
     def state(self) -> dict:
         with self.lock:
@@ -769,7 +819,7 @@ class Twin:
             twin = [{"name": n, "label": s["label"], "kind": s["kind"], "xy": s["xy"], "size": s["size"],
                      "yaw": s.get("yaw", 0.0), "color": s["color"], "hidden": n in self.hidden,
                      "transparent": s["dropout"] > 0, "renamed_from": s.get("renamed_from"),
-                     "geometry": s.get("geometry", "s2_box"),
+                     "geometry": s.get("geometry", "s2_box"), "from_frame": s.get("from_frame"),
                      "look": self.photos.get(n, {}).get("look", "shape")} for n, s in self.specs.items()]
             frame = None
             if self.last_frame:
@@ -781,7 +831,9 @@ class Twin:
             if self.last_query:
                 r, g = self.last_query["reasoning_result"], self.last_query["action_goal"]
                 q = {"question": self.last_query["question"], "answer": r.get("final_answer"),
-                     "robot_request": robot_visual_request(self.last_query["question"]),
+                     "robot_request": ("none" if r.get("answer_kind") == "list"
+                                       else robot_visual_request(self.last_query["question"])),
+                     "candidates": r.get("candidates"),
                      "verified": r.get("verification_status"), "answer_kind": r.get("answer_kind"),
                      "warnings": r.get("warnings", []),
                      "parsed": r.get("llm_parsed_query"), "parser": self.last_query.get("parser"),
@@ -790,6 +842,9 @@ class Twin:
                      "code": g.get("reason_code"), "reason": g.get("reason"), "path": g.get("path"),
                      "start": g.get("agent_start"), "goal_warnings": g.get("warnings", []),
                      "zones": [z["polygon"] for z in g.get("exclusion_zones", [])],
+                     "zone_ids": [z.get("object_id") for z in g.get("exclusion_zones", [])],
+                     "reachability": g.get("reachability"), "clearance_m": g.get("clearance_m"),
+                     "target_pose": g.get("target_pose"), "path_rule": self._path_rule(),
                      "simulation": self.last_query.get("simulation"), "timings_ms": self.last_query.get("timings_ms"),
                      "seconds": self.last_query.get("seconds")}
             s = self.pipe.summary()
