@@ -1,0 +1,7 @@
+label,s3_frames,s2_frames,frames_total,best_score,s2_reasons,in_twin,verdict
+book,6,6,8,0.81,,1,OK
+glass,8,8,8,0.71,,1,OK
+laptop,8,8,8,0.93,,1,OK
+mug,8,8,8,0.88,,1,OK
+multimeter,8,8,8,0.62,,1,OK
+egg,0,0,8,0.0,,0,not detected by S3 (check the prompt / aliases)

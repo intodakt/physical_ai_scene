@@ -40,7 +40,7 @@
     <section class="panel view">
       <div class="scene-toolbar">
         <h2>Scene</h2>
-        <select id="viewSel" aria-label="Camera view"><option value="table">Table overview</option><option value="recorded">Recorded camera</option><option value="robot">Robot overview</option><option value="front">Robot front</option><option value="left">Robot left</option><option value="right">Robot right</option><option value="rear">Robot rear</option><option value="top">Top view</option><option value="human-right">Human from right</option><option value="human-left">Human from left</option><option value="human-back">Human from back</option><option value="human-front">Human from front</option></select>
+        <select id="viewSel" aria-label="Camera view"><option value="table">Table overview</option><option value="recorded">Recorded camera</option><option value="robot">Robot overview</option><option value="front">Robot front</option><option value="left">Robot left</option><option value="right">Robot right</option><option value="rear">Robot rear</option><option value="top">Top view</option><option value="human-right">Human from right</option><option value="human-left">Human from left</option><option value="human-back">Human from back</option><option value="human-front">Human from front</option><option value="person">Person (movable)</option></select>
         <button class="btn" id="saveViewBtn" title="Save this camera angle for this recording">Save view</button>
         <span class="seg" id="lookSeg" aria-label="Scene look"><button data-v="photo" aria-pressed="true" title="Real camera image of each object">Photo</button><button data-v="stylised" aria-pressed="false">Stylised</button></span>
       </div>
@@ -60,7 +60,7 @@
           <div class="control-group"><span>Measured camera pose (map)</span><div class="mount-fields"><label>X <input id="camX" type="number" step="0.01"></label><label>Y <input id="camY" type="number" step="0.01"></label><label>Yaw° <input id="camYaw" type="number" step="1"></label></div><button class="btn" id="applyCamPose">Use measured pose</button><span class="mount-note" id="camPoseNote"></span></div>
           <div class="control-group"><span>Obstacles</span><span class="seg" id="obsSeg"><button data-v="all" aria-pressed="true" title="Every object except the target is an exclusion zone">All</button><button data-v="config" aria-pressed="false" title="Team config: only configured object classes">Configured</button></span></div>
           <div class="control-group"><span>Planner</span><span class="seg" id="planSeg"><button data-v="straight" aria-pressed="true">Straight</button><button data-v="detour" aria-pressed="false">Detour</button></span></div>
-          <div class="layer-controls"><label><input type="checkbox" id="tBoxes" checked> 3D boxes</label><label><input type="checkbox" id="tCloud"> Point cloud</label><label><input type="checkbox" id="tTwin" checked> Twin objects</label><label><input type="checkbox" id="tCoords" checked> XY grid</label></div>
+          <div class="layer-controls"><label><input type="checkbox" id="tBoxes" checked> 3D boxes</label><label><input type="checkbox" id="tCloud"> Point cloud</label><label><input type="checkbox" id="tTwin" checked> Twin objects</label><label><input type="checkbox" id="tCoords" checked> XY grid</label><label title="Left / right in answers are from this person's side"><input type="checkbox" id="tPerson"> Person</label></div>
         </div>
       </details>
     </section>
@@ -387,6 +387,34 @@ function wireBox(n,color,dashed){
   const p=M(n.pose[0],n.pose[1],0);l.position.set(p.x,n.pose[2],p.z);l.rotation.y=n.yaw||0;return l;
 }
 const twinG=new THREE.Group(), beliefG=new THREE.Group(), actionG=new THREE.Group(), carryG=new THREE.Group();scene.add(twinG,beliefG,actionG,carryG);
+// ---------------------------------------------------------------- movable person (W15: left / right from a person's side)
+const PERSON_DEFAULT=[0.7,-0.95], TABLE_C=[0.7,0], PERSON_EYE=1.0;   // map m; eye height above the desk top
+let personXY=(()=>{try{const v=JSON.parse(localStorage.getItem("twin-person")||"null");return Array.isArray(v)&&v.length===2?v:PERSON_DEFAULT;}catch{return PERSON_DEFAULT;}})();
+const personG=new THREE.Group();scene.add(personG);personG.visible=false;
+(function buildPerson(){
+  const mat=new THREE.MeshStandardMaterial({color:0x3b6f8f,roughness:.7}), skin=new THREE.MeshStandardMaterial({color:0xe2b48f,roughness:.8});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,1.25,20),mat);body.position.y=-.755+.625;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.1,20,16),skin);head.position.y=-.755+1.25+.14;
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(.05,.16,12),new THREE.MeshStandardMaterial({color:0xd06a3a}));
+  nose.rotation.x=-Math.PI/2;nose.position.set(0,-.755+1.0,-.22);       // points along the person's facing (-z local)
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.24,.28,40),new THREE.MeshBasicMaterial({color:0xd06a3a,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=-.75;
+  const label=labelSprite("Person · left / right from here","#8a4a24");label.position.y=-.755+1.55;label.scale.set(.5,.064,1);
+  [body,head,nose,ring].forEach(m=>{m.userData.person=true;personG.add(m);});personG.add(label);personG.userData.label=label;
+})();
+function placePerson(){
+  const p=M(personXY[0],personXY[1],0);personG.position.set(p.x,0,p.z);
+  const c=M(TABLE_C[0],TABLE_C[1],0);personG.lookAt(c.x,0,c.z);personG.rotateY(Math.PI);   // local -z faces the table centre
+}
+function personOn(){return viewMode==="person"||$("tPerson").checked;}
+function personViewpoint(){return `person:${personXY[0].toFixed(3)},${personXY[1].toFixed(3)}`;}
+function outsideDesk(x,y){   // a person stands next to the table, never on it
+  const d=ST?.desk||{x:[.05,1.35],y:[-.55,.55]},gap=.25;
+  if(x<d.x[0]-gap||x>d.x[1]+gap||y<d.y[0]-gap||y>d.y[1]+gap)return [x,y];
+  const opts=[[d.x[0]-gap,y,x-d.x[0]],[d.x[1]+gap,y,d.x[1]-x],[x,d.y[0]-gap,y-d.y[0]],[x,d.y[1]+gap,d.y[1]-y]].map(o=>[o[0],o[1],Math.abs(o[2]+gap)]);
+  opts.sort((a,b)=>a[2]-b[2]);return [opts[0][0],opts[0][1]];
+}
+placePerson();
 let cloud=null;
 let carriedName=null,carriedMesh=null,carriedHeight=0,robotStatus="",targetMarker=null,pendingRobotQuery=null;
 
@@ -489,6 +517,9 @@ function setView(mode){
   } else if(mode.startsWith("human-")){
     const positions={"human-right":[.7,-1.22,1.35],"human-left":[.7,1.22,1.35],"human-back":[-.72,0,1.35],"human-front":[2.02,0,1.35]};
     cam.position.copy(M(...positions[mode]));controls.target.copy(M(.7,0,.13));cam.fov=50;
+  } else if(mode==="person"){
+    const f=[TABLE_C[0]-personXY[0],TABLE_C[1]-personXY[1]],L=Math.hypot(...f)||1;
+    cam.position.copy(M(personXY[0]-f[0]/L*.05,personXY[1]-f[1]/L*.05,PERSON_EYE));controls.target.copy(M(TABLE_C[0],TABLE_C[1],.1));cam.fov=55;
   } else if(mode==="recorded"){
     const c=SRC?.recorded_camera,T=sourceCameraT();
     if(!T){toast("This recording has no saved camera transform.");return setView("table");}
@@ -504,18 +535,24 @@ function setView(mode){
   }
   cam.updateProjectionMatrix();controls.update();$("viewSel").value=viewMode;
   sourceCameraG.visible=mode!=="recorded"&&!!SRC?.recorded_camera?.T_map_camera;
+  if(mode==="person")$("tPerson").checked=true;
+  personG.visible=personOn()&&mode!=="person";
   beliefG.children.filter(o=>o.isSprite).forEach(o=>o.scale.set(mode==="recorded"?.15:["front","left","right","rear"].includes(mode)?.26:.42,mode==="recorded"?.019:["front","left","right","rear"].includes(mode)?.034:.054,1));
   renderOrientation();if(ST)renderPanels();
 }
 function humanRelative(o){
-  if(!viewMode.startsWith("human-")||!o)return null;
-  const side=viewMode.slice(6),approach={right:[.7,-1.22],left:[.7,1.22],back:[-.72,0],front:[2.02,0]}[side];
+  if(!o||!(viewMode.startsWith("human-")||personOn()))return null;
+  const approach=viewMode.startsWith("human-")?{right:[.7,-1.22],left:[.7,1.22],back:[-.72,0],front:[2.02,0]}[viewMode.slice(6)]:personXY;
   const fx=.7-approach[0],fy=-approach[1],length=Math.hypot(fx,fy),forward=[fx/length,fy/length],right=[forward[1],-forward[0]];
   const dx=o.xy[0]-.7,dy=o.xy[1],lateral=dx*right[0]+dy*right[1],depth=dx*forward[0]+dy*forward[1];
   return `${lateral>.08?"right":lateral<-.08?"left":"centre"} · ${depth>.11?"far":depth<-.11?"near":"middle"}`;
 }
 function renderOrientation(){
   if(!ST)return;
+  if(personOn()&&!viewMode.startsWith("human-")){
+    $("orientation").innerHTML=`<strong>Person at (${personXY[0].toFixed(2)}, ${personXY[1].toFixed(2)}) m</strong><span>Left / right in answers are from the person's side</span><small>Drag the person to walk around the table</small>`;
+    return;
+  }
   if(viewMode.startsWith("human-")){
     const side=viewMode.slice(6);
     $("orientation").innerHTML=`<strong>Human from ${esc(side)}</strong><span>Objects positioned relative to you</span><small>${robotMode==="rover"?"Smart cleaner on table":"Arm stays mounted"}</small>`;
@@ -566,17 +603,28 @@ function render(){
   if(key!==lastQueryKey){
     lastQueryKey=key; actionG.clear(); anim=null; pathMarker=null;targetMarker=null;
     if(q){
-      for(const z of q.zones){
+      for(const z of (q.answer_kind==="list"?[]:q.zones)){
         const shape=new THREE.Shape(z.map(p=>{const v=M(p[0],p[1]);return new THREE.Vector2(v.x,-v.z);}));
         const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0xa94440,transparent:true,opacity:0.22,side:THREE.DoubleSide,depthWrite:false}));
         mesh.rotation.x=-Math.PI/2;mesh.position.y=0.003;actionG.add(mesh);actionG.add(polyLine([...z,z[0]],0xa94440,false,0.004));
       }
       const tn=ST.nodes.find(n=>n.id===q.target);
-      if(q.verified&&tn){
+      if(q.answer_kind==="list"&&q.candidates){
+        for(const c of q.candidates){const n=ST.nodes.find(x=>x.id===c);if(!n)continue;
+          const ring=new THREE.Mesh(new THREE.RingGeometry(.057,.062,48),new THREE.MeshBasicMaterial({color:0x287786,side:THREE.DoubleSide}));
+          ring.rotation.x=-Math.PI/2;ring.position.copy(M(n.pose[0],n.pose[1],.008));actionG.add(ring);}
+      } else if(q.verified&&tn){
         targetMarker=new THREE.Mesh(new THREE.RingGeometry(.057,.062,48),new THREE.MeshBasicMaterial({color:0x287786,side:THREE.DoubleSide,depthTest:true}));
         targetMarker.rotation.x=-Math.PI/2;targetMarker.position.copy(M(tn.pose[0],tn.pose[1],.008));actionG.add(targetMarker);
       }
-      if(q.validated&&q.path&&q.path.length>1){ actionG.add(tube(q.path,0x256d7b)); animatePath(q.path); }
+      if(q.answer_kind==="list"){}
+      else if(q.validated&&q.path&&q.path.length>1){
+        if(q.code==="OK_DETOUR"&&q.start&&q.target_pose){   // the straight line S6 tried first, and why it was not used
+          const a=q.start,b=q.target_pose;actionG.add(polyLine([a,[b[0],b[1]]],0xb7822e,true,0.005));
+          const s=labelSprite("Straight line: blocked","#8a641f");s.position.copy(M((a[0]+b[0])/2,(a[1]+b[1])/2,.07));s.scale.set(.3,.04,1);actionG.add(s);
+        }
+        actionG.add(tube(q.path,0x256d7b)); animatePath(q.path);
+      }
       else{
         if(q.path&&q.path.length>1) actionG.add(polyLine(q.path,0xa94440,true,0.006));
         if(tn){const x=labelSprite("✕ "+(q.code||"rejected"),"#a94440");x.position.copy(M(tn.pose[0],tn.pose[1],tn.pose[2]+tn.size[2]/2+0.09));actionG.add(x);}
@@ -587,6 +635,20 @@ function render(){
   $("mountGroup").hidden=robotMode!=="arm";
   renderOrientation();
   renderPanels();
+}
+function pathExplain(q){   // W15: "what determines the path when it is not straight?"
+  const r=q.reachability,rule=q.path_rule;if(!q.start||!q.target_pose||!rule)return "";
+  const len=p=>p&&p.length>1?p.slice(1).reduce((s,pt,i)=>s+Math.hypot(pt[0]-p[i][0],pt[1]-p[i][1]),0):null;
+  const straight=Math.hypot(q.target_pose[0]-q.start[0],q.target_pose[1]-q.start[1]);
+  const cm=v=>`${Math.round(v*100)} cm`,steps=[];
+  if(!r&&!q.validated)return `<details class="path-why"><summary>How S6 chose this path</summary><ol><li>No path was planned: S6 stops at the safety checks first (${esc(q.code)}). Order: target verified → in the scene graph → visible now → outside every safety zone → then the path.</li></ol></details>`;
+  steps.push(`<li><b>Straight line first</b> (${cm(straight)}): ${r?.straight_clear===false?`blocked by ${esc((r.blocked_by||[]).map(friendly).join(", "))}`:"clear, so it is used"}.</li>`);
+  if(r&&r.straight_clear===false){
+    steps.push(`<li><b>Shortest safe detour</b>: A* search on a ${cm(rule.grid_m)} grid of the table. Blocked cells = every object's footprint + ${cm(rule.zone_margin_m)} (red zones) + ${cm(rule.clearance_m)} clearance. Cost = distance, so the shortest free path wins.</li>`);
+    steps.push(`<li>${r.detour_exists?`<b>Result</b>: ${cm(r.detour_length_m)} with ${r.detour_waypoints} turn${r.detour_waypoints===1?"":"s"} (corners kept only where a shortcut would hit a zone)${rule.planner==="detour"?"":" · planner is Straight, so S6 refuses instead of detouring"}`:"<b>No free path</b> around the zones: S6 refuses"}.</li>`);
+  }
+  if(q.validated&&q.clearance_m!=null)steps.push(`<li>Closest approach to any zone: ${cm(q.clearance_m)}.</li>`);
+  return `<details class="path-why"${r?.straight_clear===false?" open":""}><summary>How S6 chose this path</summary><ol>${steps.join("")}</ol></details>`;
 }
 function friendly(name){return String(name||"").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());}
 function activityEvent(event){
@@ -599,7 +661,7 @@ function renderPanels(){
   $("parserChip").className="chip "+(ST.parser==="ollama"?"c-ok":"c-warn");
   $("contractChip").textContent=ST.contract_errors?`${ST.contract_errors} errors`:`${ST.n_frames} frames · Ready`;
   $("contractChip").className="chip "+(ST.contract_errors?"c-bad":"c-muted");
-  $("hud").innerHTML='<span class="chip c-sim">Twin view</span>'+(ST.query?`<span class="chip ${ST.query.validated?"c-ok":"c-warn"}">${esc(ST.query.code)}</span>`:"")+(carriedName&&carryG.visible?'<span class="chip c-sim">Simulated hold</span>':"");
+  $("hud").innerHTML='<span class="chip c-sim">Twin view</span>'+(ST.query&&ST.query.answer_kind!=="list"?`<span class="chip ${ST.query.validated?"c-ok":"c-warn"}">${esc(ST.query.code)}</span>`:"")+(carriedName&&carryG.visible?'<span class="chip c-sim">Simulated hold</span>':"");
   $("objCount").textContent=ST.twin.length;
   $("objs").innerHTML=ST.twin.map(o=>{
     const n=nodes[o.name];
@@ -655,6 +717,7 @@ function renderPanels(){
   const ref=lap||second;
   if(ref) sug.push(`What is closest to the ${ref}?`, `Find the ${first} that is not near the ${ref}`);
   sug.push(`Where was the ${first} before?`);
+  if(ref&&(personOn()||viewMode.startsWith("human-")))sug.push(`What is left of the ${ref}?`,`What is right of the ${ref}?`);
   $("sugg").innerHTML=sug.map(s=>`<button class="btn" data-q="${esc(s)}">${esc(s)}</button>`).join("");
   $("sugg").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("qIn").value=b.dataset.q;ask();});
   $("planSeg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===ST.planner)));
@@ -662,16 +725,19 @@ function renderPanels(){
   const q=ST.query;
   if(q){
     const sim=q.simulation||{};
-    const target=q.verified?(q.target?friendly(q.target):"Answer verified"):q.answer_kind==="no_match"?"No nearby match":"Cannot determine";
+    const isList=q.answer_kind==="list"&&q.candidates?.length;
+    const target=isList?`${q.candidates.length} objects`:q.verified?(q.target?friendly(q.target):"Answer verified"):q.answer_kind==="no_match"?"No match":"Cannot determine";
     $("qa").innerHTML=`<div class="q">“${esc(q.question)}”</div>
       <div class="answer-label ${q.verified?"":"unverified"}">${q.verified?"Verified answer":q.answer_kind==="no_match"?"No match":"Unverified answer"}</div>
       <div class="answer-target">${esc(target)}</div>
       <p class="answer-text">${esc(q.answer)}</p>
       ${q.warnings?.length?`<p class="answer-warnings">${q.warnings.map(esc).join(" · ")}</p>`:""}
-      <div class="action-result ${q.validated?"":"refused"}"><strong>S6 table path ${q.validated?"allowed":"refused"} · ${esc(q.code)}</strong>
+      ${isList?`<p class="answer-list">${q.candidates.map(c=>`<span>${esc(friendly(c))}</span>`).join("")}</p><div class="action-result"><strong>No robot action</strong><span>The question asks which objects; ask "Go to the …" to move.</span></div>`:
+      `<div class="action-result ${q.validated?"":"refused"}"><strong>S6 table path ${q.validated?"allowed":"refused"} · ${esc(q.code)}</strong>
         <span>${esc(q.reason)}</span>${q.goal_warnings?.length?`<span>${q.goal_warnings.map(esc).join(" · ")}</span>`:""}</div>
+      ${pathExplain(q)}`}
       <div class="robot-result" id="robotFeedback" ${robotStatus?"":"hidden"}>${esc(robotStatus)}</div>
-      <div class="query-meta">${esc(q.parser)}${q.viewpoint?` · ${esc(q.viewpoint.replace("human-","human from ").replace("recorded-camera","recorded camera"))}`:""} · ${q.seconds}s${sim.executed?` · ${sim.success?"reached":"failed"} · ${sim.collisions} collisions`:""}</div>
+      <div class="query-meta">${esc(q.parser)}${q.viewpoint?` · ${esc(String(q.viewpoint).startsWith("person:")?"person's view":q.viewpoint.replace("human-","human from ").replace("recorded-camera","recorded camera"))}`:""} · ${q.seconds}s${sim.executed?` · ${sim.success?"reached":"failed"} · ${sim.collisions} collisions`:""}</div>
       <details><summary>Parsed question</summary><pre>${esc(JSON.stringify(q.parsed,null,1))}</pre></details>`;
   } else $("qa").innerHTML='<p class="note">Ask a question to see the answer and action.</p>';
   const f=ST.frame;
@@ -698,8 +764,14 @@ function pick(ev){
   ray.setFromCamera(ptr,cam);
 }
 canvas.addEventListener("pointerdown",ev=>{
-  if(busy||!$("tTwin").checked) return;
-  pick(ev); const hit=ray.intersectObjects(twinG.children,true)[0];
+  if(busy) return;
+  pick(ev);
+  if(personG.visible&&ray.intersectObjects(personG.children,true).some(h=>h.object.userData.person)){
+    const p=new THREE.Vector3(); ray.ray.intersectPlane(dragPlane,p);
+    drag={person:true,off:personG.position.clone().sub(p)};controls.enabled=false;canvas.setPointerCapture(ev.pointerId);return;
+  }
+  if(!$("tTwin").checked) return;
+  const hit=ray.intersectObjects(twinG.children,true)[0];
   if(!hit) return;
   const root=hit.object.userData.root; if(!root) return;
   const p=new THREE.Vector3(); ray.ray.intersectPlane(dragPlane,p);
@@ -711,6 +783,8 @@ canvas.addEventListener("pointermove",ev=>{
   const [mx,my]=toMap(p),d=ST?.desk;
   $("cursorCoords").textContent=d&&mx>=d.x[0]&&mx<=d.x[1]&&my>=d.y[0]&&my<=d.y[1]?`X ${mx.toFixed(2)} · Y ${my.toFixed(2)} m`:"X — · Y —";
   if(!drag) return;
+  if(drag.person){const np=p.add(drag.off);personXY=outsideDesk(...toMap(np));placePerson();
+    $("hint").textContent=`Person at (${personXY[0].toFixed(2)}, ${personXY[1].toFixed(2)}) m · release to stand here`;return;}
   const np=p.add(drag.off); drag.g.position.set(np.x,0,np.z);
   if(drag.line) actionG.remove(drag.line);
   const a=toMap(drag.start), b=toMap(drag.g.position);
@@ -721,6 +795,13 @@ canvas.addEventListener("pointerleave",()=>{$("cursorCoords").textContent="X —
 function endDrag(ev,cancel){
   if(!drag) return;
   const d=drag; drag=null; controls.enabled=true; if(d.line) actionG.remove(d.line);
+  if(d.person){
+    try{localStorage.setItem("twin-person",JSON.stringify(personXY));}catch{}
+    $("hint").textContent="Drag objects to move · drag empty space to orbit · scroll to zoom";
+    renderOrientation();if(ST)renderPanels();
+    if(ST&&ST.query&&!cancel) act("Asking again from the person's side","ask",{question:ST.query.question,viewpoint:currentViewpoint()});
+    return;
+  }
   $("hint").textContent="Drag objects to move · drag empty space to orbit · scroll to zoom";
   const [x,y]=toMap(d.g.position), [x0,y0]=toMap(d.start);
   if(cancel||Math.hypot(x-x0,y-y0)<0.01){ d.g.position.copy(d.start); render(); return; }
@@ -731,7 +812,8 @@ canvas.addEventListener("pointercancel",ev=>endDrag(ev,true));
 addEventListener("keydown",e=>{ if(e.key==="Escape") endDrag(e,true); });
 
 // ---------------------------------------------------------------- controls
-function ask(){ const q=$("qIn").value.trim(); if(!q){toast("Type a question first.");return;} act(`Asking: S5 (${ST?ST.parser:"…"}) → verifier → S6 action`,"ask",{question:q,viewpoint:viewMode.startsWith("human-")?viewMode:viewMode==="recorded"?"recorded-camera":null}); }
+function ask(){ const q=$("qIn").value.trim(); if(!q){toast("Type a question first.");return;} act(`Asking: S5 (${ST?ST.parser:"…"}) → verifier → S6 action`,"ask",{question:q,viewpoint:currentViewpoint()}); }
+function currentViewpoint(){return viewMode.startsWith("human-")?viewMode:viewMode==="recorded"?"recorded-camera":personOn()?personViewpoint():null;}
 $("askBtn").onclick=ask; $("qIn").addEventListener("keydown",e=>{if(e.key==="Enter")ask();});
 $("waitBtn").onclick=()=>act("Still frame: rendering → S2 → S6 → S4","wait",{frames:1});
 $("resetBtn").onclick=()=>{selected=null;act("Rebuilding the twin from the recording","reset",{});};
@@ -783,6 +865,7 @@ $("reachBtn").onclick=()=>{
 $("releaseBtn").onclick=()=>{const name=carriedName;clearCarry();render();toast(`${friendly(name)} returned to its recorded table position.`);};
 for(const id of ["tBoxes","tTwin"]) $(id).onchange=()=>render();
 $("tCoords").onchange=()=>{coordG.visible=$("tCoords").checked;};
+$("tPerson").onchange=()=>{if(!$("tPerson").checked&&viewMode==="person")setView("table");personG.visible=personOn()&&viewMode!=="person";renderOrientation();if(ST)renderPanels();};
 $("tCloud").onchange=()=>{ if(cloud) cloud.visible=$("tCloud").checked; };
 $("srcSel").onchange=()=>{selected=null;viewMode="table";act("Building a new twin from that recording","load",{run:$("srcSel").value}).then(loadSource);};
 

@@ -1,0 +1,3 @@
+config,wording,questions,correct,wrong_answers,refused,errors,mean_seconds
+rules,plain,20,20,0,0,0,0.0
+rules,paraphrased,20,10,0,10,0,0.0

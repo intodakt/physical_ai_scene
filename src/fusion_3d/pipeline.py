@@ -17,6 +17,7 @@ from . import geometry as geo
 from .depth_reliability import assess as assess_depth
 from .depth_reliability import depth_geometry_usable
 from .mask_plane import estimate_from_mask
+from .mask_box import refine_box_with_mask
 from .confidence import confidence_terms, reject_depth_spikes
 from .fusion import (
     ModalityQuality,
@@ -125,7 +126,8 @@ def process_frame(
         oid = f"{label.replace(' ', '_')}_{idx}"
 
         if obs.mask.shape != depth.shape:
-            result.rejected.append({"object_id": oid, "reason": "mask/depth shape mismatch"})
+            result.rejected.append({"object_id": oid, "semantic_label": label, "source_observation_id": obs.observation_id,
+                                    "reason": "mask/depth shape mismatch"})
             continue
 
         # 3. how trustworthy is the depth inside this mask? (holes / see-through)
@@ -165,8 +167,13 @@ def process_frame(
         #    Genuine glass pixels left after desk-plane removal are still the most accurate source;
         #    only when too few survive is the object placed from its mask and the desk plane.
         use_mask_plane = suspicious and (clean.n_final < ccfg["min_points"] or not depth_geometry_usable(rel, rcfg))
-        fallback = estimate_from_mask(obs.mask, intr, plane, T) if use_mask_plane and rcfg.get("mask_plane_fallback", True) else None
-        geometry_source = "mask_plane" if fallback else "depth"
+        # W15: small objects (an egg) can have clean depth but too few points after cleaning. They used to be
+        # rejected; S3 still saw them, so they are now placed from the mask + desk plane like glass.
+        sparse = (not use_mask_plane and clean.n_final < ccfg["min_points"]
+                  and rcfg.get("sparse_mask_plane_fallback", True))
+        fallback = (estimate_from_mask(obs.mask, intr, plane, T)
+                    if (use_mask_plane or sparse) and rcfg.get("mask_plane_fallback", True) else None)
+        geometry_source = ("mask_plane_sparse" if sparse else "mask_plane") if fallback else "depth"
 
         # 6. quality + fusion weights
         q_rgb, rgb_details = rgb_quality(frame.rgb, obs.mask)
@@ -190,7 +197,7 @@ def process_frame(
 
         if fallback is None and clean.n_final < ccfg["min_points"]:
             result.rejected.append({
-                "object_id": oid, "semantic_label": label,
+                "object_id": oid, "semantic_label": label, "source_observation_id": obs.observation_id,
                 "reason": f"only {clean.n_final} valid 3D points (< {ccfg['min_points']})",
                 "depth_confidence": valid_ratio, "fusion_weights": w, **rel_fields,
             })
@@ -216,6 +223,15 @@ def process_frame(
                 P_map = apply_transform(T, P)
                 c_map = geo.centroid(P_map).tolist()
                 box_map = geo.gravity_aligned_bbox(P_map)
+                # W15: the box must match the object S3 cut out; when depth covered only part of it,
+                # the footprint is rebuilt from the mask (kept only if it matches the mask better)
+                mcfg = cfg.get("mask_box", {})
+                if mcfg.get("enabled", True):
+                    box_map, check = refine_box_with_mask(box_map, obs.mask, intr, T, mcfg.get("min_iou", 0.8),
+                                                          mcfg.get("min_gain", 0.05))
+                    box_map["mask_check"] = check
+                    if check["refined"]:
+                        c_map = list(box_map["center"])
                 dims = box_map["dimensions"]
             else:
                 dims = sorted(obb["extent"], reverse=True)
