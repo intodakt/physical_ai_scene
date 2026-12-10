@@ -95,6 +95,24 @@ def default_run() -> Path:
     return store.RUNS / store.BUILTIN
 
 
+def local_path(p) -> Path:
+    """A path stored in a run, valid on this computer. Runs keep absolute paths of the machine that made them
+    (C:/Projects/.../data/demo_store/datasets/...); a recording copied to another laptop or a Mac is found again
+    under this computer's data/demo_store (or the repository)."""
+    p = Path(str(p).replace("\\", "/"))
+    if not p.is_absolute() and not re.match(r"^[A-Za-z]:/", str(p)):
+        return REPO / p
+    if p.exists():
+        return p
+    parts = p.as_posix().split("/")
+    from demo import runs as store
+
+    for anchor, root in (("demo_store", store.STORE), ("physical_ai_scene", REPO)):
+        if anchor in parts:
+            return root.joinpath(*parts[len(parts) - parts[::-1].index(anchor):])
+    return p
+
+
 def load_run(run_dir: str | Path) -> dict:
     """What the pipeline measured on the recording: objects of the richest frame, its image and cloud."""
     run_dir = Path(run_dir)
@@ -104,9 +122,7 @@ def load_run(run_dir: str | Path) -> dict:
         raise ValueError(f"{run_dir}: the run has no processed frames")
     best = max(reversed(frames), key=lambda f: f["n_objects"])          # latest frame among the richest
     objs = json.loads((run_dir / "objects" / f"{best['frame']}_objects.json").read_text(encoding="utf-8"))
-    frame_dir = Path(best["frame_dir"])
-    if not frame_dir.is_absolute():
-        frame_dir = REPO / frame_dir
+    frame_dir = local_path(best["frame_dir"])
     objects = collect_objects(run_dir, frames, best, objs["objects"])
     rgb = None
     if (frame_dir / "rgb.png").exists():
@@ -135,8 +151,7 @@ def load_run(run_dir: str | Path) -> dict:
 
 
 def _abs(p) -> Path:
-    p = Path(p)
-    return p if p.is_absolute() else REPO / p
+    return local_path(p)
 
 
 def collect_objects(run_dir: Path, frames: list, best: dict, best_objects: list, same_m: float = 0.06) -> list:

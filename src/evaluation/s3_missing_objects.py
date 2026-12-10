@@ -27,8 +27,9 @@ COLS = ["label", "s3_frames", "s2_frames", "frames_total", "best_score", "s2_rea
 
 
 def _abs(p) -> Path:
-    p = Path(p)
-    return p if p.is_absolute() else ROOT / p
+    from demo.twin.engine import local_path
+
+    return local_path(p)
 
 
 def _words(label: str) -> set:

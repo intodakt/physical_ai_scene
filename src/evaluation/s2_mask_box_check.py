@@ -31,8 +31,9 @@ COLS = ["frame", "object", "label", "geometry_source", "iou_before", "iou_after"
 
 
 def _abs(p) -> Path:
-    p = Path(p)
-    return p if p.is_absolute() else ROOT / p
+    from demo.twin.engine import local_path
+
+    return local_path(p)
 
 
 def _frame_pose(frame_dir: Path, summary: dict):
