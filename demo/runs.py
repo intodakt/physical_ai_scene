@@ -117,6 +117,15 @@ def run_dataset(name: str, parser: str = "auto", query: Optional[str] = None, pr
             errors.append({"frame": d.name, "stage": "pipeline", "error": f"{type(e).__name__}: {e}"})
     if not pipe.frames:
         raise ValueError(f"{name}: every frame failed: {errors[:3]}")
+    if s3_mode == "live":
+        # keep S3's masks next to the camera frames, like an imported S3 output: the twin reads its photos and
+        # mask geometry from there, and later re-runs replay these masks instead of running S3 again
+        for d in todo:
+            src = out / "s3" / d.name
+            if (src / "observation.json").exists():
+                shutil.copy2(src / "observation.json", d / "observation.json")
+                if (src / "masks").exists():
+                    shutil.copytree(src / "masks", d / "masks", dirs_exist_ok=True)
     _say(progress, f"{name}: S5 question + S6 ActionGoal", 0.93)
     result = pipe.ask(query or pipe.cfg["default_query"])
     summary = pipe.summary()
