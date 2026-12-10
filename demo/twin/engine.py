@@ -165,7 +165,25 @@ def collect_objects(run_dir: Path, frames: list, best: dict, best_objects: list,
             if any(math.dist(xy(o), xy(q)) < same_m and q.get("semantic_label") == o.get("semantic_label") for q in out):
                 continue
             out.append(dict(o, _frame=f["frame"], _frame_dir=str(_abs(f["frame_dir"])), _added_from_other_frame=True))
-    return out
+    return dedupe_objects(out)
+
+
+def dedupe_objects(objs: list, min_gap_m: float = 0.04) -> list:
+    """One twin object per physical object. S3 can put two boxes with different names on one object (a controller
+    also boxed as 'smartphone'); their 3D centres then nearly coincide. Two centres closer than ``min_gap_m`` cannot
+    be two objects on the table, so only the higher detector score is kept (its label is S3's best guess)."""
+    def xy(o):
+        return ((o.get("box_map") or {}).get("center") or o.get("centroid_map") or [0.0, 0.0])[:2]
+
+    kept = []
+    for o in sorted(objs, key=lambda o: -float(o.get("detector_score") or 0.0)):
+        twin = next((k for k in kept if math.dist(xy(o), xy(k)) < min_gap_m), None)
+        if twin is None:
+            kept.append(o)
+        else:
+            twin.setdefault("_merged", []).append(f"{o.get('semantic_label')} {float(o.get('detector_score') or 0):.2f}")
+    order = {id(o): i for i, o in enumerate(objs)}
+    return sorted(kept, key=lambda o: order[id(o)])
 
 
 def _colour(obj: dict, rgb: Optional[np.ndarray], frame_dir: Optional[Path] = None) -> tuple:
