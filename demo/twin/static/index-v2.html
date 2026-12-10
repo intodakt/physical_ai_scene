@@ -697,7 +697,7 @@ function renderPanels(){
     if(a==="show") act(`Showing ${friendly(n)}`,"show",{name:n});
     if(a==="rotate") act(`Rotating ${friendly(n)}`,"rotate",{name:n,degrees:45});
     if(a==="rename"){
-      const l=prompt(`New label for ${friendly(n)}:`,b.dataset.l);
+      const l=prompt(`New label for ${friendly(n)} (type "remove" to delete a false detection):`,b.dataset.l);
       if(l&&l.trim()&&l.trim()!==b.dataset.l){selected=null;act(`Renaming ${friendly(n)}`,"rename",{name:n,label:l.trim()}).then(()=>loadSource());}
     }
   });

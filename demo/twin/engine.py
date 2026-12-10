@@ -43,6 +43,7 @@ FRAME_DT = 0.5                     # seconds between twin frames (timestamps for
 ROUND_LABELS = ("mug", "cup", "glass", "bottle", "can", "jar", "vase", "apple", "egg", "orange", "ball", "fruit",
                 "peach", "lemon", "tomato", "onion", "potato")
 TRANSPARENT = ("glass", "transparent_suspected", "no_depth")
+REMOVE_LABEL = "remove"            # renaming an object to this removes a false S3 detection from the twin
 PALETTE = {"laptop": (70, 70, 78), "mug": (200, 60, 50), "cup": (200, 60, 50), "book": (40, 90, 170),
            "glass": (190, 215, 225), "bottle": (60, 140, 90), "multimeter": (235, 190, 30),
            "keyboard": (40, 40, 44), "mouse": (90, 90, 96)}
@@ -319,7 +320,7 @@ class Twin:
         except Exception:
             overrides = {}
         views: dict = {}
-        self.photos, self.base, counts = {}, [], {}
+        self.photos, self.base, counts, self.removed = {}, [], {}, []
         for o in src["objects"]:
             fd = Path(o.get("_frame_dir") or src["frame_dir"])
             if fd not in views:
@@ -331,6 +332,9 @@ class Twin:
                 spec["from_frame"] = o.get("_frame")
             orig = spec["name"]
             new = overrides.get(orig)
+            if new == REMOVE_LABEL:              # the team marked this S3 detection as false (kept in twin_labels.json)
+                self.removed.append({"name": orig, "label": spec["s3_label"], "xy": spec["xy"]})
+                continue
             if new:
                 spec.update(label=new, labels=[new], renamed_from=spec["s3_label"])
             slug = spec["label"].strip().replace(" ", "_")
@@ -899,7 +903,7 @@ class Twin:
                                           and src.get("T_map_camera")),
         }
         return {"name": src["name"], "frame": src["frame"], "run": src["run"].name, "photos": self.photos,
-                "n_objects": len(src["objects"]),
+                "n_objects": len(src["objects"]), "removed": getattr(self, "removed", []),
                 "rgb": _b64_jpeg(src["rgb"]) if src["rgb"] is not None else None,
                 "cloud": src["cloud"], "recorded_camera": recorded_camera,
                 "measured": [{"name": o.get("persistent_id") or o["object_id"], "label": o.get("semantic_label"),
