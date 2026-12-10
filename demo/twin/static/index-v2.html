@@ -391,16 +391,31 @@ const twinG=new THREE.Group(), beliefG=new THREE.Group(), actionG=new THREE.Grou
 const PERSON_DEFAULT=[0.7,-0.95], TABLE_C=[0.7,0], PERSON_EYE=1.0;   // map m; eye height above the desk top
 let personXY=(()=>{try{const v=JSON.parse(localStorage.getItem("twin-person")||"null");return Array.isArray(v)&&v.length===2?v:PERSON_DEFAULT;}catch{return PERSON_DEFAULT;}})();
 const personG=new THREE.Group();scene.add(personG);personG.visible=false;
-(function buildPerson(){
-  const mat=new THREE.MeshStandardMaterial({color:0x3b6f8f,roughness:.7}), skin=new THREE.MeshStandardMaterial({color:0xe2b48f,roughness:.8});
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,1.25,20),mat);body.position.y=-.755+.625;
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.1,20,16),skin);head.position.y=-.755+1.25+.14;
-  const nose=new THREE.Mesh(new THREE.ConeGeometry(.05,.16,12),new THREE.MeshStandardMaterial({color:0xd06a3a}));
-  nose.rotation.x=-Math.PI/2;nose.position.set(0,-.755+1.0,-.22);       // points along the person's facing (-z local)
-  const ring=new THREE.Mesh(new THREE.RingGeometry(.24,.28,40),new THREE.MeshBasicMaterial({color:0xd06a3a,side:THREE.DoubleSide}));
-  ring.rotation.x=-Math.PI/2;ring.position.y=-.75;
-  const label=labelSprite("Person · left / right from here","#8a4a24");label.position.y=-.755+1.55;label.scale.set(.5,.064,1);
-  [body,head,nose,ring].forEach(m=>{m.userData.person=true;personG.add(m);});personG.add(label);personG.userData.label=label;
+(function buildPerson(){   // low-poly standing person, 1.70 m, facing local -z; L / R marks on the floor
+  const F=-.755, std=(c,r=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const shirt=std(0x3b6f8f), pants=std(0x2c3440), skin=std(0xe2b48f,.85), hair=std(0x2a211c,.9), shoe=std(0x1d1f22,.6);
+  const parts=[];
+  const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,F+y,z);parts.push(o);return o;};
+  const cyl=(r1,r2,h,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),m);o.position.set(x,F+y,z);parts.push(o);return o;};
+  for(const sx of [-1,1]){
+    box(.1,.06,.26,shoe,sx*.09,.03,-.04);                 // shoes point forward (-z)
+    cyl(.055,.05,.8,pants,sx*.09,.46,0);                  // legs
+    cyl(.045,.04,.56,shirt,sx*.235,1.1,0).rotation.z=sx*.08;   // arms
+    box(.07,.1,.06,skin,sx*.255,.78,0);                   // hands
+  }
+  box(.3,.14,.18,pants,0,.9,0);                           // hips
+  box(.36,.52,.2,shirt,0,1.17,0);                         // torso
+  cyl(.05,.05,.08,skin,0,1.47,0);                         // neck
+  box(.18,.22,.2,skin,0,1.6,0);                           // head
+  box(.19,.06,.21,hair,0,1.72,.005);                      // hair
+  box(.13,.025,.01,std(0x1d1f22),0,1.63,-.101);           // eyes band: the face looks along -z
+  box(.03,.04,.04,skin,0,1.58,-.115);                     // nose
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.33,48),new THREE.MeshBasicMaterial({color:0xd06a3a,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=F+.005;parts.push(ring);
+  parts.forEach(m=>{m.userData.person=true;personG.add(m);});
+  for(const [t,x] of [["L",-.42],["R",.42]]){const l=labelSprite(t,"#8a4a24");l.position.set(x,F+.08,0);l.scale.set(.5,.0625,1);personG.add(l);}
+  const label=labelSprite("Person · left / right from here","#8a4a24");label.position.y=F+1.95;label.scale.set(.5,.064,1);
+  personG.add(label);personG.userData.label=label;
 })();
 function placePerson(){
   const p=M(personXY[0],personXY[1],0);personG.position.set(p.x,0,p.z);
