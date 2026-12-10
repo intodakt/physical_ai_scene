@@ -1,0 +1,6 @@
+test,side,person_xy,question,expected,actual,status,answer
+1,front edge,"(0.70, -0.95)",What is left of the laptop?,"glass_01, mug_01, multimeter_01","glass_01, mug_01, multimeter_01",PASS,"Left of the laptop from the person at (0.70, -0.95) m: glass_01, mug_01, multimeter_01."
+2,back edge,"(0.70, 0.95)",What is left of the mug?,"book_01, glass_01, laptop_01","book_01, glass_01, laptop_01",PASS,"Left of the mug from the person at (0.70, 0.95) m: glass_01, book_01, laptop_01."
+3,camera end,"(-0.35, 0.00)",What is left of the book?,"glass_01, laptop_01, mug_01, multimeter_01","glass_01, laptop_01, mug_01, multimeter_01",PASS,"Left of the book from the person at (-0.35, 0.00) m: mug_01, multimeter_01, laptop_01, glass_01."
+4,far end,"(1.75, 0.00)",What is right of the multimeter?,glass_01,glass_01,PASS,"glass_01 is right of multimeter_01 from the person at (1.75, 0.00) m."
+5,front-right corner,"(1.40, -0.90)",What is left of the glass?,"book_01, mug_01, multimeter_01","book_01, mug_01, multimeter_01",PASS,"Left of the glass from the person at (1.40, -0.90) m: multimeter_01, mug_01, book_01."
