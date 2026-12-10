@@ -141,12 +141,13 @@ def _abs(p) -> Path:
 def collect_objects(run_dir: Path, frames: list, best: dict, best_objects: list, same_m: float = 0.06) -> list:
     """Every object S6 tracked in the recording, not only those of the richest frame (W15, the missing egg).
 
-    The richest frame's objects come first. An object (persistent ID) that is missing there is added from the
-    latest frame it was seen in, unless an object with the same label already stands within ``same_m`` of it
-    (an ID switch, not a second object). Each added object keeps its own frame (``_frame``, ``_frame_dir``) so
+    The richest frame's objects come first. An object of a kind that is missing there (S3 missed the egg in that
+    frame) is added from the latest frame it was seen in. Kinds already present are not added again: in a recording
+    where objects are moved, an earlier copy is the same object at its old place, not a second object. Each added object keeps its own frame (``_frame``, ``_frame_dir``) so
     the twin can read its mask and colour from the right image."""
     out = [dict(o, _frame=best["frame"], _frame_dir=str(_abs(best["frame_dir"]))) for o in best_objects]
     have = {o.get("persistent_id") for o in out}
+    base_labels = {o.get("semantic_label") for o in best_objects}
 
     def xy(o):
         return ((o.get("box_map") or {}).get("center") or o.get("centroid_map") or [0.0, 0.0])[:2]
@@ -163,6 +164,10 @@ def collect_objects(run_dir: Path, frames: list, best: dict, best_objects: list,
                 continue
             have.add(pid)
             if any(math.dist(xy(o), xy(q)) < same_m and q.get("semantic_label") == o.get("semantic_label") for q in out):
+                continue
+            # an object of this kind is already in the frame the twin is built from: a copy seen elsewhere is the
+            # same object before it was moved (or with another ID), not a second one -> no ghost at the old place
+            if o.get("semantic_label") in base_labels:
                 continue
             out.append(dict(o, _frame=f["frame"], _frame_dir=str(_abs(f["frame_dir"])), _added_from_other_frame=True))
     return dedupe_objects(out)
