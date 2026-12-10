@@ -1,9 +1,17 @@
 {
   "detector": "yolov8s-worldv2.pt",
   "segmenter": "sam2_t.pt",
-  "prompts": ["game controller", "bottle", "cup", "smartphone", "egg", "mouse"],
+  "prompts": [
+    "game controller",
+    "bottle",
+    "cup",
+    "smartphone",
+    "egg",
+    "mouse"
+  ],
   "confidence": 0.2,
   "iou": 0.5,
   "image_size": 640,
-  "max_detections": 30
+  "max_detections": 30,
+  "agnostic_nms": true
 }
