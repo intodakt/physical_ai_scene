@@ -341,9 +341,22 @@ function photoShape(o,g,col){
   }
   return false;
 }
+// Scale a stylised shape (mug handle, controller grips, rounded mouse ...) so it fills exactly the
+// footprint and height S2 measured; the shape stays recognisable but never pokes out of its 3D box.
+function fitToMeasuredBox(g,o){
+  if(!g.children.length)return;
+  const bb=new THREE.Box3().setFromObject(g);if(bb.isEmpty())return;
+  const size=bb.getSize(new THREE.Vector3()),[tx,tz,ty]=objDims(o);
+  const inner=new THREE.Group();while(g.children.length)inner.add(g.children[0]);
+  const k=(t,v)=>v>1e-4&&t>1e-4?t/v:1;
+  inner.scale.set(k(tx,size.x),k(ty,size.y),k(tz,size.z));
+  inner.position.set(-(bb.min.x+bb.max.x)/2*inner.scale.x,-bb.min.y*inner.scale.y,-(bb.min.z+bb.max.z)/2*inner.scale.z);
+  g.add(inner);
+}
 function dressed(o,solid=false){
   const g=new THREE.Group(); const lab=o.label; const col=rgbHex(o.color);
-  if(!solid&&photoShape(o,g,col)){ /* real camera image */ }
+  let fit=true;   // stylised shapes are stretched to S2's measured box; photo cards and the hinged laptop are not
+  if(!solid&&photoShape(o,g,col)){ fit=false; /* real camera image */ }
   else if(realShape(o,g,col)){ /* stylised real object */ }
   else if(o.kind==="laptop"){
     const [depth,width]=o.size;
@@ -375,6 +388,7 @@ function dressed(o,solid=false){
     if(/book/.test(lab)){const p=new THREE.Mesh(new THREE.BoxGeometry(sy*0.97,sz*0.8,sx*0.96),std(0xf1ead8,{roughness:0.9}));p.position.set(0.004,sz/2,0);g.add(p);}
     if(/multimeter|remote|phone|calculator/.test(lab)){const d=new THREE.Mesh(new THREE.BoxGeometry(sy*0.7,0.002,sx*0.3),std(0x7f9a6b,{roughness:0.2}));d.position.set(0,sz+0.001,-sx*0.22);g.add(d);}
   }
+  if(fit&&o.kind!=="laptop")fitToMeasuredBox(g,o);
   g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.userData.root=g;}});
   g.position.copy(M(o.xy[0],o.xy[1],0)); g.rotation.y=(o.yaw||0)*Math.PI/180;
   g.userData=Object.assign({name:o.name,root:true},g.userData.billboard?{billboard:g.userData.billboard}:{});
