@@ -3,8 +3,8 @@
 How it works
 ------------
 1. ``load_run`` reads what the pipeline measured on a recording: S2's 3D objects (centre, size, yaw,
-   label) of the frame with the most objects, the recording's colour image and its map-frame point
-   cloud (``points/<frame>.npz``).
+   label) of the frame with the most objects plus every object S6 tracked in other frames, the
+   recording's colour image and its map-frame point cloud (``points/<frame>.npz``).
 2. ``Twin`` turns every object into a simple shape (box, cylinder, laptop) placed exactly where S2
    measured it. This is the virtual table.
 3. Every edit (move, hide, show) is rendered back into an RGB-D frame + object masks with S2's
@@ -43,6 +43,7 @@ FRAME_DT = 0.5                     # seconds between twin frames (timestamps for
 ROUND_LABELS = ("mug", "cup", "glass", "bottle", "can", "jar", "vase", "apple", "egg", "orange", "ball", "fruit",
                 "peach", "lemon", "tomato", "onion", "potato")
 TRANSPARENT = ("glass", "transparent_suspected", "no_depth")
+REMOVE_LABEL = "remove"            # renaming an object to this removes a false S3 detection from the twin
 PALETTE = {"laptop": (70, 70, 78), "mug": (200, 60, 50), "cup": (200, 60, 50), "book": (40, 90, 170),
            "glass": (190, 215, 225), "bottle": (60, 140, 90), "multimeter": (235, 190, 30),
            "keyboard": (40, 40, 44), "mouse": (90, 90, 96)}
@@ -94,6 +95,24 @@ def default_run() -> Path:
     return store.RUNS / store.BUILTIN
 
 
+def local_path(p) -> Path:
+    """A path stored in a run, valid on this computer. Runs keep absolute paths of the machine that made them
+    (C:/Projects/.../data/demo_store/datasets/...); a recording copied to another laptop or a Mac is found again
+    under this computer's data/demo_store (or the repository)."""
+    p = Path(str(p).replace("\\", "/"))
+    if not p.is_absolute() and not re.match(r"^[A-Za-z]:/", str(p)):
+        return REPO / p
+    if p.exists():
+        return p
+    parts = p.as_posix().split("/")
+    from demo import runs as store
+
+    for anchor, root in (("demo_store", store.STORE), ("physical_ai_scene", REPO)):
+        if anchor in parts:
+            return root.joinpath(*parts[len(parts) - parts[::-1].index(anchor):])
+    return p
+
+
 def load_run(run_dir: str | Path) -> dict:
     """What the pipeline measured on the recording: objects of the richest frame, its image and cloud."""
     run_dir = Path(run_dir)
@@ -103,9 +122,13 @@ def load_run(run_dir: str | Path) -> dict:
         raise ValueError(f"{run_dir}: the run has no processed frames")
     best = max(reversed(frames), key=lambda f: f["n_objects"])          # latest frame among the richest
     objs = json.loads((run_dir / "objects" / f"{best['frame']}_objects.json").read_text(encoding="utf-8"))
-    frame_dir = Path(best["frame_dir"])
-    if not frame_dir.is_absolute():
-        frame_dir = REPO / frame_dir
+    frame_dir = local_path(best["frame_dir"])
+    try:
+        overrides = json.loads((run_dir / "twin_labels.json").read_text(encoding="utf-8"))
+    except Exception:
+        overrides = {}
+    objects = collect_objects(run_dir, frames, best, objs["objects"],
+                              removed={k for k, v in overrides.items() if v == REMOVE_LABEL})
     rgb = None
     if (frame_dir / "rgb.png").exists():
         rgb = np.array(Image.open(frame_dir / "rgb.png").convert("RGB"))
@@ -128,8 +151,71 @@ def load_run(run_dir: str | Path) -> dict:
         if T is not None:
             camera_tf = {"method": "frame_metadata", "T_map_camera": T}
     return {"run": run_dir, "name": summary.get("dataset") or run_dir.name, "frame": best["frame"],
-            "objects": objs["objects"], "rgb": rgb, "cloud": cloud, "frame_dir": frame_dir, "T_map_camera": T,
+            "objects": objects, "rgb": rgb, "cloud": cloud, "frame_dir": frame_dir, "T_map_camera": T,
             "camera_tf": camera_tf, "session_meta": summary.get("session_meta", {})}
+
+
+def _abs(p) -> Path:
+    return local_path(p)
+
+
+def collect_objects(run_dir: Path, frames: list, best: dict, best_objects: list, same_m: float = 0.06,
+                    removed: set | None = None) -> list:
+    """Every object S6 tracked in the recording, not only those of the richest frame (W15, the missing egg).
+
+    The richest frame's objects come first. An object of a kind that is missing there (S3 missed the egg in that
+    frame) is added from the latest frame it was seen in. Kinds already present are not added again: in a recording
+    where objects are moved, an earlier copy is the same object at its old place, not a second object. Each added object keeps its own frame (``_frame``, ``_frame_dir``) so
+    the twin can read its mask and colour from the right image."""
+    removed = removed or set()
+    keep = lambda o: (o.get("persistent_id") or o.get("object_id")) not in removed
+    # detections the team removed as false never compete with real ones (a false "mouse" box on the egg must not
+    # hide the egg found in other frames)
+    best_objects = [o for o in best_objects if keep(o)]
+    out = [dict(o, _frame=best["frame"], _frame_dir=str(_abs(best["frame_dir"]))) for o in best_objects]
+    have = {o.get("persistent_id") for o in out} | removed
+    base_labels = {o.get("semantic_label") for o in best_objects}
+
+    def xy(o):
+        return ((o.get("box_map") or {}).get("center") or o.get("centroid_map") or [0.0, 0.0])[:2]
+
+    for f in reversed(frames):
+        if f is best:
+            continue
+        p = run_dir / "objects" / f"{f['frame']}_objects.json"
+        if not p.exists():
+            continue
+        for o in json.loads(p.read_text(encoding="utf-8")).get("objects", []):
+            pid = o.get("persistent_id")
+            if pid in have or not (o.get("box_map") or o.get("centroid_map")):
+                continue
+            have.add(pid)
+            if any(math.dist(xy(o), xy(q)) < same_m and q.get("semantic_label") == o.get("semantic_label") for q in out):
+                continue
+            # an object of this kind is already in the frame the twin is built from: a copy seen elsewhere is the
+            # same object before it was moved (or with another ID), not a second one -> no ghost at the old place
+            if o.get("semantic_label") in base_labels:
+                continue
+            out.append(dict(o, _frame=f["frame"], _frame_dir=str(_abs(f["frame_dir"])), _added_from_other_frame=True))
+    return dedupe_objects(out)
+
+
+def dedupe_objects(objs: list, min_gap_m: float = 0.04) -> list:
+    """One twin object per physical object. S3 can put two boxes with different names on one object (a controller
+    also boxed as 'smartphone'); their 3D centres then nearly coincide. Two centres closer than ``min_gap_m`` cannot
+    be two objects on the table, so only the higher detector score is kept (its label is S3's best guess)."""
+    def xy(o):
+        return ((o.get("box_map") or {}).get("center") or o.get("centroid_map") or [0.0, 0.0])[:2]
+
+    kept = []
+    for o in sorted(objs, key=lambda o: -float(o.get("detector_score") or 0.0)):
+        twin = next((k for k in kept if math.dist(xy(o), xy(k)) < min_gap_m), None)
+        if twin is None:
+            kept.append(o)
+        else:
+            twin.setdefault("_merged", []).append(f"{o.get('semantic_label')} {float(o.get('detector_score') or 0):.2f}")
+    order = {id(o): i for i, o in enumerate(objs)}
+    return sorted(kept, key=lambda o: order[id(o)])
 
 
 def _colour(obj: dict, rgb: Optional[np.ndarray], frame_dir: Optional[Path] = None) -> tuple:
@@ -259,12 +345,22 @@ class Twin:
             overrides = json.loads(self._labels_file().read_text(encoding="utf-8"))
         except Exception:
             overrides = {}
-        view = photo.View.try_open(src["frame_dir"], src.get("T_map_camera"))
-        self.photos, self.base, counts = {}, [], {}
+        views: dict = {}
+        self.photos, self.base, counts, self.removed = {}, [], {}, []
         for o in src["objects"]:
-            spec = spec_from_object(o, src["rgb"], src["frame_dir"])
+            fd = Path(o.get("_frame_dir") or src["frame_dir"])
+            if fd not in views:
+                views[fd] = photo.View.try_open(fd, src.get("T_map_camera"))
+            view = views[fd]
+            rgb = src["rgb"] if fd == Path(src["frame_dir"]) or view is None else view.rgb
+            spec = spec_from_object(o, rgb, fd)
+            if o.get("_added_from_other_frame"):
+                spec["from_frame"] = o.get("_frame")
             orig = spec["name"]
             new = overrides.get(orig)
+            if new == REMOVE_LABEL:              # the team marked this S3 detection as false (kept in twin_labels.json)
+                self.removed.append({"name": orig, "label": spec["s3_label"], "xy": spec["xy"]})
+                continue
             if new:
                 spec.update(label=new, labels=[new], renamed_from=spec["s3_label"])
             slug = spec["label"].strip().replace(" ", "_")
@@ -743,6 +839,13 @@ class Twin:
                 raise ValueError("S5 or S6 could not verify the demo route. Try a different target.")
             return result
 
+    def _path_rule(self) -> dict:
+        """The numbers behind S6's path choice, for the 'How S6 chose this path' panel."""
+        a = self.pipe.cfg["action"]
+        return {"planner": a.get("planner", "straight"), "zone_margin_m": a.get("exclusion_margin_m", 0.03),
+                "clearance_m": a.get("clearance_m", 0.0), "grid_m": a.get("grid_m", 0.01),
+                "workspace": a.get("workspace_bounds", [0.0, 1.4, -0.6, 0.6])}
+
     # ------------------------------------------------------------ view model for the web page
     def state(self) -> dict:
         with self.lock:
@@ -769,7 +872,8 @@ class Twin:
             twin = [{"name": n, "label": s["label"], "kind": s["kind"], "xy": s["xy"], "size": s["size"],
                      "yaw": s.get("yaw", 0.0), "color": s["color"], "hidden": n in self.hidden,
                      "transparent": s["dropout"] > 0, "renamed_from": s.get("renamed_from"),
-                     "geometry": s.get("geometry", "s2_box"),
+                     "geometry": s.get("geometry", "s2_box"), "from_frame": s.get("from_frame"),
+                     "measured_height": s.get("measured_height"),
                      "look": self.photos.get(n, {}).get("look", "shape")} for n, s in self.specs.items()]
             frame = None
             if self.last_frame:
@@ -781,7 +885,9 @@ class Twin:
             if self.last_query:
                 r, g = self.last_query["reasoning_result"], self.last_query["action_goal"]
                 q = {"question": self.last_query["question"], "answer": r.get("final_answer"),
-                     "robot_request": robot_visual_request(self.last_query["question"]),
+                     "robot_request": ("none" if r.get("answer_kind") == "list"
+                                       else robot_visual_request(self.last_query["question"])),
+                     "candidates": r.get("candidates"),
                      "verified": r.get("verification_status"), "answer_kind": r.get("answer_kind"),
                      "warnings": r.get("warnings", []),
                      "parsed": r.get("llm_parsed_query"), "parser": self.last_query.get("parser"),
@@ -790,6 +896,9 @@ class Twin:
                      "code": g.get("reason_code"), "reason": g.get("reason"), "path": g.get("path"),
                      "start": g.get("agent_start"), "goal_warnings": g.get("warnings", []),
                      "zones": [z["polygon"] for z in g.get("exclusion_zones", [])],
+                     "zone_ids": [z.get("object_id") for z in g.get("exclusion_zones", [])],
+                     "reachability": g.get("reachability"), "clearance_m": g.get("clearance_m"),
+                     "target_pose": g.get("target_pose"), "path_rule": self._path_rule(),
                      "simulation": self.last_query.get("simulation"), "timings_ms": self.last_query.get("timings_ms"),
                      "seconds": self.last_query.get("seconds")}
             s = self.pipe.summary()
@@ -821,7 +930,7 @@ class Twin:
                                           and src.get("T_map_camera")),
         }
         return {"name": src["name"], "frame": src["frame"], "run": src["run"].name, "photos": self.photos,
-                "n_objects": len(src["objects"]),
+                "n_objects": len(src["objects"]), "removed": getattr(self, "removed", []),
                 "rgb": _b64_jpeg(src["rgb"]) if src["rgb"] is not None else None,
                 "cloud": src["cloud"], "recorded_camera": recorded_camera,
                 "measured": [{"name": o.get("persistent_id") or o["object_id"], "label": o.get("semantic_label"),

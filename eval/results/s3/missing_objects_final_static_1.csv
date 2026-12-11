@@ -1,0 +1,7 @@
+label,s3_frames,s2_frames,frames_total,best_score,s2_reasons,in_twin,verdict
+bottle,59,59,59,0.797,,1,OK
+cup,59,59,59,0.917,,2,OK
+egg,20,20,59,0.259,,0,placed by S2 but not in the twin
+game controller,59,59,59,0.806,,1,OK
+mouse,59,59,59,0.686,,2,OK
+smartphone,59,46,59,0.449,only 24 valid 3D points ×3; only 13 valid 3D points ×2; only 18 valid 3D points ×2,1,OK

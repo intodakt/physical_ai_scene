@@ -70,7 +70,12 @@ def _question_viewpoint(question, viewpoint):
     if re.search(r"\b(?:from|in)\s+(?:the\s+)?(?:recorded\s+)?camera\s+view\b", q):
         return "recorded-camera"
     match = re.search(r"\bfrom\s+(?:the\s+)?(right|left|front|back)\s+(?:side\s+)?(?:of\s+the\s+table)?\b", q)
-    return f"human-{match.group(1)}" if match else None
+    if match:
+        return f"human-{match.group(1)}"
+    # "from the person's view" without a placed person: the verifier asks for the person's position
+    if re.search(r"\b(?:from|for)\s+(?:the\s+)?person(?:'s)?\b", q):
+        return "person"
+    return None
 
 
 def _parse_coverage(question, parsed):
@@ -112,6 +117,8 @@ def answer_question(question: str, viewpoint: str = None) -> dict:
     parser_question = re.sub(r"\bfrom\s+(?:the\s+)?(?:right|left|front|back)\s+(?:side\s+)?(?:of\s+the\s+table)?\b",
                              "", normal_question, flags=re.IGNORECASE)
     parser_question = re.sub(r"\b(?:from|in)\s+(?:the\s+)?(?:recorded\s+)?camera\s+view\b",
+                             "", parser_question, flags=re.IGNORECASE)
+    parser_question = re.sub(r"\b(?:from|for)\s+(?:the\s+)?person(?:'s)?(?:\s+(?:point\s+of\s+)?view)?\b",
                              "", parser_question, flags=re.IGNORECASE)
     parsed = _repair_explicit_relation(normal_question, parse_query(parser_question))
     if "error" in parsed:

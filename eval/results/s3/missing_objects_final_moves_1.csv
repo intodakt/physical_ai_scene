@@ -1,0 +1,7 @@
+label,s3_frames,s2_frames,frames_total,best_score,s2_reasons,in_twin,verdict
+bottle,56,56,57,0.861,,1,OK
+cup,57,57,57,0.919,,2,OK
+egg,37,37,57,0.589,,1,OK
+game controller,57,57,57,0.81,,1,OK
+mouse,57,57,57,0.795,,1,OK
+smartphone,55,30,57,0.783,only 0 valid 3D points ×9; only 8 valid 3D points ×3; only 28 valid 3D points ×2,1,OK

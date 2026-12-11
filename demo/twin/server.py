@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import mimetypes
 import sys
 import tempfile
@@ -155,10 +156,15 @@ def main(argv=None):
     ap.add_argument("--remeasure", metavar="NAME", default=None,
                     help="re-run an already imported recording (data/demo_store/datasets/NAME) with --camera-tf, "
                          "then open it")
+    ap.add_argument("--s3-config", default=None,
+                    help="S3 prompt list when S3 runs live on an imported bag (YOLO-World installed), "
+                         "e.g. src/open_vocab/configs/final_demo.json")
     ap.add_argument("recording", nargs="?", default=None,
                     help="optional: a recording to import first (folder with the bag + S3 output, a .zip or a .db3); "
                          "on Windows, drag the folder onto G1_Twin.bat")
     a = ap.parse_args(argv)
+    if a.s3_config:
+        os.environ["G1_S3_CONFIG"] = a.s3_config
     run = a.run
     if a.recording:
         from demo import runs as store

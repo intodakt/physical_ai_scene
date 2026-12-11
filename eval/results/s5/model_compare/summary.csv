@@ -1,0 +1,11 @@
+config,wording,questions,correct,wrong_answers,refused,errors,mean_seconds
+rules,plain,20,20,0,0,0,0.0
+rules,paraphrased,20,11,0,9,0,0.0
+qwen2.5:3b,plain,20,18,0,2,0,3.59
+qwen2.5:3b,paraphrased,20,17,0,3,0,0.36
+qwen2.5:7b,plain,20,20,0,0,0,0.54
+qwen2.5:7b,paraphrased,20,17,0,3,0,0.41
+qwen2.5:3b alone,plain,20,6,14,0,0,0.09
+qwen2.5:3b alone,paraphrased,20,7,11,2,0,0.08
+qwen2.5:7b alone,plain,20,4,16,0,0,0.17
+qwen2.5:7b alone,paraphrased,20,4,16,0,0,0.17

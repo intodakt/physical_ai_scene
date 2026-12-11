@@ -56,7 +56,7 @@ class ObjectInstance3D:
     # --- depth reliability (Week 7) ------------------------------------
     depth_status: str = "ok"  # ok | transparent_suspected | no_depth
     depth_reliability: dict = field(default_factory=dict)
-    geometry_source: str = "depth"  # depth | mask_plane (no usable depth, e.g. glass)
+    geometry_source: str = "depth"  # depth | mask_plane (no usable depth, e.g. glass) | mask_plane_sparse (too few points, e.g. egg)
     state: str = "observed"
     schema_version: str = SCHEMA_VERSION
 

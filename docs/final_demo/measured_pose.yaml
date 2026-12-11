@@ -1,0 +1,10 @@
+# S1 measured camera pose for the December twin bags (both bags: same tripod, not moved between takes)
+bags: [final_static_1, final_moves_1]
+date: 2026-12-10
+frame: map -> camera_link     # map: table top plane, z up; camera_link: x forward, z up (ROS)
+height_above_table_m: 0.75     # tape measure, table top to lens centre
+height_above_floor_m: 1.09
+pitch_below_horizontal_deg: 45 # phone inclinometer on the camera body; positive = looking down
+pitch_rad: 0.785
+method: tape measure + phone inclinometer
+static_tf_command: ros2 run tf2_ros static_transform_publisher 0 0 0.75 0 0.785 0 map camera_link

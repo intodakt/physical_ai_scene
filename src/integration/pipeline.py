@@ -7,6 +7,7 @@ checks each hand-over against the JSON contracts (src/integration/contracts.py).
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -101,8 +102,18 @@ class Pipeline:
                 from ..open_vocab.pipeline import PerceptionPipeline
                 from ..open_vocab.pipeline import load_config as load_s3_config
 
-                s3cfg = load_s3_config(REPO / self.cfg["stages"]["s3_config"])
-                self._s3 = PerceptionPipeline(WorldDetector(s3cfg), SamSegmenter(s3cfg["segmenter"]), s3cfg)
+                # G1_S3_CONFIG (or the twin's --s3-config) picks another prompt list, e.g. the final-demo objects
+                s3cfg = load_s3_config(REPO / (os.environ.get("G1_S3_CONFIG") or self.cfg["stages"]["s3_config"]))
+                device = os.environ.get("G1_S3_DEVICE")
+                if not device:
+                    try:
+                        import torch
+
+                        device = "cuda" if torch.cuda.is_available() else "cpu"
+                    except Exception:
+                        device = "cpu"
+                self._s3 = PerceptionPipeline(WorldDetector(s3cfg, device=device),
+                                              SamSegmenter(s3cfg["segmenter"], device=device), s3cfg)
             out = self.out / "s3" / frame_dir.name
             path = self._s3.process_frame(np.ascontiguousarray(frame.rgb[..., ::-1]), frame_id=frame_dir.name,
                                           timestamp=frame.timestamp, output_dir=out)
