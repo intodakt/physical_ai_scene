@@ -873,6 +873,7 @@ class Twin:
                      "yaw": s.get("yaw", 0.0), "color": s["color"], "hidden": n in self.hidden,
                      "transparent": s["dropout"] > 0, "renamed_from": s.get("renamed_from"),
                      "geometry": s.get("geometry", "s2_box"), "from_frame": s.get("from_frame"),
+                     "measured_height": s.get("measured_height"),
                      "look": self.photos.get(n, {}).get("look", "shape")} for n, s in self.specs.items()]
             frame = None
             if self.last_frame:
