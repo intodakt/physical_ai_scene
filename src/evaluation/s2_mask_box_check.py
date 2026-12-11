@@ -37,9 +37,12 @@ def _abs(p) -> Path:
 
 
 def _frame_pose(frame_dir: Path, summary: dict):
+    """The camera pose the run used: the one measured from the desk on import (camera_tf), else the frame's own."""
+    T = (summary.get("camera_tf") or {}).get("T_map_camera")
+    if T is not None:
+        return T
     meta = frame_dir / "frame_meta.json"
-    T = json.loads(meta.read_text(encoding="utf-8")).get("T_map_camera") if meta.exists() else None
-    return T if T is not None else (summary.get("camera_tf") or {}).get("T_map_camera")
+    return json.loads(meta.read_text(encoding="utf-8")).get("T_map_camera") if meta.exists() else None
 
 
 def _masks(frame_dir: Path) -> dict:
