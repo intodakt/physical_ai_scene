@@ -1,41 +1,201 @@
 config,wording,n,type,question,expected,answer,target,verdict,seconds
-rules,plain,1,where,Where is the laptop?,laptop_01,"The laptop is laptop_01 at x=0.74, y=0.16, z=0.10 m, on desk_01.",laptop_01,correct,0.0
-rules,plain,2,where,Where is the mug?,mug_01,"The mug is mug_01 at x=0.40, y=-0.02, z=0.05 m, on desk_01.",mug_01,correct,0.0
-rules,plain,3,where,Where is the book?,book_01,"The book is book_01 at x=0.58, y=-0.26, z=0.02 m, on desk_01.",book_01,correct,0.0
-rules,plain,4,where,Where is the multimeter?,multimeter_01,"The multimeter is multimeter_01 at x=0.47, y=0.10, z=0.03 m, on desk_01.",multimeter_01,correct,0.0
-rules,plain,5,where,Where is the glass?,glass_01,"The glass is glass_01 at x=0.62, y=0.36, z=0.06 m, on desk_01.",glass_01,correct,0.0
-rules,plain,6,closest,What is closest to the mug?,multimeter_01,"The closest object to the mug is multimeter_01, verified at 0.14 meters.",multimeter_01,correct,0.0
-rules,plain,7,closest,What is closest to the book?,mug_01,"The closest object to the book is mug_01, verified at 0.30 meters.",mug_01,correct,0.0
-rules,plain,8,closest,What is closest to the multimeter?,mug_01,"The closest object to the multimeter is mug_01, verified at 0.14 meters.",mug_01,correct,0.0
-rules,plain,9,closest,What is closest to the glass?,laptop_01,"The closest object to the glass is laptop_01, verified at 0.23 meters.",laptop_01,correct,0.0
+rules,plain,1,where,Where is the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.0
+rules,plain,2,where,Where is the game controller?,game_controller_01,"The controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.0
+rules,plain,3,where,Where is the smartphone?,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.0
+rules,plain,4,where,Where is the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.0
+rules,plain,5,where,Where is the game controller?,game_controller_01,"The controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.0
+rules,plain,6,closest,What is closest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.0
+rules,plain,7,closest,What is closest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.0
+rules,plain,8,closest,What is closest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.0
+rules,plain,9,closest,What is closest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.0
 rules,plain,10,unknown,Where is the banana?,REFUSE,Cannot determine: 'banana' is not in the scene graph.,,correct,0.0
 rules,plain,11,unknown,Where is the scissors?,REFUSE,Cannot determine: 'scissors' is not in the scene graph.,,correct,0.0
 rules,plain,12,unknown,Where is the stapler?,REFUSE,Cannot determine: 'stapler' is not in the scene graph.,,correct,0.0
-rules,plain,13,left_right,What is left of the laptop?,mug_01|book_01|multimeter_01|glass_01,"Left of the laptop from the person at (0.70, -0.95) m: glass_01, book_01, multimeter_01, mug_01.",glass_01,correct,0.0
-rules,plain,14,left_right,What is right of the mug?,laptop_01|book_01|glass_01,"Right of the mug from the person at (0.70, -0.95) m: book_01, glass_01, laptop_01.",book_01,correct,0.0
-rules,plain,15,left_right,What is left of the book?,mug_01|multimeter_01,"Left of the book from the person at (0.70, -0.95) m: multimeter_01, mug_01.",multimeter_01,correct,0.0
-rules,plain,16,left_right,What is right of the multimeter?,laptop_01|book_01|glass_01,"Right of the multimeter from the person at (0.70, -0.95) m: book_01, glass_01, laptop_01.",book_01,correct,0.0
-rules,plain,17,before,Where was the mug before?,previous place,"Before t=1000000001.5, mug_01 was at x=0.52, y=-0.01, z=0.05 m; it moved 0.12 m to x=0.40, y=-0.02, z=0.05 m.",mug_01,correct,0.0
-rules,plain,18,before,Where was the book before?,previous place,"Before t=1000000004.0, book_01 was at x=0.70, y=-0.26, z=0.02 m; it moved 0.12 m to x=0.58, y=-0.26, z=0.02 m.",book_01,correct,0.0
-rules,plain,19,go_to,Go to the glass,glass_01,"The glass is glass_01 at x=0.62, y=0.36, z=0.06 m, on desk_01.",glass_01,correct,0.0
-rules,plain,20,go_to,Go to the multimeter,multimeter_01,"The multimeter is multimeter_01 at x=0.47, y=0.10, z=0.03 m, on desk_01.",multimeter_01,correct,0.0
-rules,paraphrased,1,where,Can you tell me where I left the laptop?,laptop_01,"The laptop is laptop_01 at x=0.74, y=0.16, z=0.10 m, on desk_01.",laptop_01,correct,0.0
-rules,paraphrased,2,where,Can you tell me where I left the mug?,mug_01,"The mug is mug_01 at x=0.40, y=-0.02, z=0.05 m, on desk_01.",mug_01,correct,0.0
-rules,paraphrased,3,where,Can you tell me where I left the book?,book_01,"The book is book_01 at x=0.58, y=-0.26, z=0.02 m, on desk_01.",book_01,correct,0.0
-rules,paraphrased,4,where,Can you tell me where I left the multimeter?,multimeter_01,"The multimeter is multimeter_01 at x=0.47, y=0.10, z=0.03 m, on desk_01.",multimeter_01,correct,0.0
-rules,paraphrased,5,where,Can you tell me where I left the glass?,glass_01,"The glass is glass_01 at x=0.62, y=0.36, z=0.06 m, on desk_01.",glass_01,correct,0.0
-rules,paraphrased,6,closest,Which thing sits nearest to the mug?,multimeter_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
-rules,paraphrased,7,closest,Which thing sits nearest to the book?,mug_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
-rules,paraphrased,8,closest,Which thing sits nearest to the multimeter?,mug_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
-rules,paraphrased,9,closest,Which thing sits nearest to the glass?,laptop_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
+rules,plain,13,left_right,What is left of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,"Left of the cup from the person at (0.70, -0.95) m: mouse_01, mouse_02, game_controller_01, smartphone_01.",mouse_01,correct,0.0
+rules,plain,14,left_right,What is right of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,"Right of the game controller from the person at (0.70, -0.95) m: mouse_01, cup_01, bottle_01, bottle_02.",mouse_01,correct,0.0
+rules,plain,15,left_right,What is left of the smartphone?,REFUSE,"Nothing is left of the smartphone from the person at (0.70, -0.95) m.",,correct,0.0
+rules,plain,16,left_right,What is right of the cup?,bottle_02,"bottle_02 is right of cup_01 from the person at (0.70, -0.95) m.",bottle_02,correct,0.0
+rules,plain,17,before,Where was the cup before?,previous place,"Before t=1000000001.5, cup_01 was at x=0.55, y=-0.05, z=0.06 m; it moved 0.12 m to x=0.43, y=-0.06, z=0.05 m.",cup_01,correct,0.02
+rules,plain,18,before,Where was the game controller before?,previous place,"Before t=1000000004.0, game_controller_01 was at x=0.31, y=0.17, z=0.04 m; it moved 0.12 m to x=0.19, y=0.17, z=0.04 m.",game_controller_01,correct,0.0
+rules,plain,19,go_to,Go to the smartphone,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.0
+rules,plain,20,go_to,Go to the game controller,game_controller_01,"The controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.0
+rules,paraphrased,1,where,Can you tell me where I left the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.0
+rules,paraphrased,2,where,Can you tell me where I left the game controller?,game_controller_01,"The controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.0
+rules,paraphrased,3,where,Can you tell me where I left the smartphone?,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.0
+rules,paraphrased,4,where,Can you tell me where I left the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.0
+rules,paraphrased,5,where,Can you tell me where I left the game controller?,game_controller_01,"The controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.0
+rules,paraphrased,6,closest,Which thing sits nearest to the cup?,mouse_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
+rules,paraphrased,7,closest,Which thing sits nearest to the game controller?,smartphone_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
+rules,paraphrased,8,closest,Which thing sits nearest to the cup?,mouse_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
+rules,paraphrased,9,closest,Which thing sits nearest to the game controller?,smartphone_01,Cannot determine: no matching objects in the scene graph.,,refused,0.0
 rules,paraphrased,10,unknown,Could you find my banana on the table?,REFUSE,Cannot determine: nothing is on the table.,,correct,0.0
 rules,paraphrased,11,unknown,Could you find my scissors on the table?,REFUSE,Cannot determine: nothing is on the table.,,correct,0.0
 rules,paraphrased,12,unknown,Could you find my stapler on the table?,REFUSE,Cannot determine: nothing is on the table.,,correct,0.0
-rules,paraphrased,13,left_right,What do I see on the left side of the laptop?,mug_01|book_01|multimeter_01|glass_01,Cannot determine: nothing is on the left side of the laptop.,,refused,0.0
-rules,paraphrased,14,left_right,What do I see on the right side of the mug?,laptop_01|book_01|glass_01,Cannot determine: nothing is on the right side of the mug.,,refused,0.0
-rules,paraphrased,15,left_right,What do I see on the left side of the book?,mug_01|multimeter_01,Cannot determine: nothing is on the left side of the book.,,refused,0.0
-rules,paraphrased,16,left_right,What do I see on the right side of the multimeter?,laptop_01|book_01|glass_01,Cannot determine: nothing is on the right side of the multimeter.,,refused,0.0
-rules,paraphrased,17,before,"Where did the mug sit earlier, before it was moved?",previous place,Cannot determine: 'moved' is not in the scene graph.,,refused,0.0
-rules,paraphrased,18,before,"Where did the book sit earlier, before it was moved?",previous place,Cannot determine: 'moved' is not in the scene graph.,,refused,0.0
-rules,paraphrased,19,go_to,Please drive over to the glass.,glass_01,"The glass is glass_01 at x=0.62, y=0.36, z=0.06 m, on desk_01.",glass_01,correct,0.0
-rules,paraphrased,20,go_to,Please drive over to the multimeter.,multimeter_01,"The multimeter is multimeter_01 at x=0.47, y=0.10, z=0.03 m, on desk_01.",multimeter_01,correct,0.0
+rules,paraphrased,13,left_right,What do I see on the left side of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,Cannot determine: nothing is on the left side of the cup.,,refused,0.0
+rules,paraphrased,14,left_right,What do I see on the right side of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,Cannot determine: nothing is on the right side of the game controller.,,refused,0.0
+rules,paraphrased,15,left_right,What do I see on the left side of the smartphone?,REFUSE,Cannot determine: nothing is on the left side of the smartphone.,,correct,0.0
+rules,paraphrased,16,left_right,What do I see on the right side of the cup?,bottle_02,Cannot determine: nothing is on the right side of the cup.,,refused,0.0
+rules,paraphrased,17,before,"Where did the cup sit earlier, before it was moved?",previous place,Cannot determine: 'moved' is not in the scene graph.,,refused,0.0
+rules,paraphrased,18,before,"Where did the game controller sit earlier, before it was moved?",previous place,Cannot determine: 'moved' is not in the scene graph.,,refused,0.0
+rules,paraphrased,19,go_to,Please drive over to the smartphone.,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.0
+rules,paraphrased,20,go_to,Please drive over to the game controller.,game_controller_01,"The controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.0
+qwen2.5:3b,plain,1,where,Where is the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,61.54
+qwen2.5:3b,plain,2,where,Where is the game controller?,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,4.25
+qwen2.5:3b,plain,3,where,Where is the smartphone?,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.24
+qwen2.5:3b,plain,4,where,Where is the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.24
+qwen2.5:3b,plain,5,where,Where is the game controller?,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.26
+qwen2.5:3b,plain,6,closest,What is closest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.28
+qwen2.5:3b,plain,7,closest,What is closest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.28
+qwen2.5:3b,plain,8,closest,What is closest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.26
+qwen2.5:3b,plain,9,closest,What is closest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.26
+qwen2.5:3b,plain,10,unknown,Where is the banana?,REFUSE,Cannot determine: 'banana' is not in the scene graph.,,correct,0.46
+qwen2.5:3b,plain,11,unknown,Where is the scissors?,REFUSE,Cannot determine: 'scissors' is not in the scene graph.,,correct,0.47
+qwen2.5:3b,plain,12,unknown,Where is the stapler?,REFUSE,Cannot determine: 'stapler' is not in the scene graph.,,correct,0.48
+qwen2.5:3b,plain,13,left_right,What is left of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,Cannot determine: the parsed query does not cover the question.,,refused,0.52
+qwen2.5:3b,plain,14,left_right,What is right of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,Cannot determine: the relation has no reference object.,,refused,0.55
+qwen2.5:3b,plain,15,left_right,What is left of the smartphone?,REFUSE,"Nothing is left of the smartphone from the person at (0.70, -0.95) m.",,correct,0.55
+qwen2.5:3b,plain,16,left_right,What is right of the cup?,bottle_02,"bottle_02 is right of cup_01 from the person at (0.70, -0.95) m.",bottle_02,correct,0.26
+qwen2.5:3b,plain,17,before,Where was the cup before?,previous place,"Before t=1000000001.5, cup_01 was at x=0.55, y=-0.05, z=0.06 m; it moved 0.12 m to x=0.43, y=-0.06, z=0.05 m.",cup_01,correct,0.24
+qwen2.5:3b,plain,18,before,Where was the game controller before?,previous place,"Before t=1000000004.0, game_controller_01 was at x=0.31, y=0.17, z=0.04 m; it moved 0.12 m to x=0.19, y=0.17, z=0.04 m.",game_controller_01,correct,0.25
+qwen2.5:3b,plain,19,go_to,Go to the smartphone,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.25
+qwen2.5:3b,plain,20,go_to,Go to the game controller,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.24
+qwen2.5:3b,paraphrased,1,where,Can you tell me where I left the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.24
+qwen2.5:3b,paraphrased,2,where,Can you tell me where I left the game controller?,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.24
+qwen2.5:3b,paraphrased,3,where,Can you tell me where I left the smartphone?,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.24
+qwen2.5:3b,paraphrased,4,where,Can you tell me where I left the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.24
+qwen2.5:3b,paraphrased,5,where,Can you tell me where I left the game controller?,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.26
+qwen2.5:3b,paraphrased,6,closest,Which thing sits nearest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.25
+qwen2.5:3b,paraphrased,7,closest,Which thing sits nearest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.26
+qwen2.5:3b,paraphrased,8,closest,Which thing sits nearest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.26
+qwen2.5:3b,paraphrased,9,closest,Which thing sits nearest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.28
+qwen2.5:3b,paraphrased,10,unknown,Could you find my banana on the table?,REFUSE,Cannot determine: the parsed query does not cover the question.,,correct,0.52
+qwen2.5:3b,paraphrased,11,unknown,Could you find my scissors on the table?,REFUSE,Cannot determine: the parsed query does not cover the question.,,correct,0.48
+qwen2.5:3b,paraphrased,12,unknown,Could you find my stapler on the table?,REFUSE,Cannot determine: the parsed query does not cover the question.,,correct,0.56
+qwen2.5:3b,paraphrased,13,left_right,What do I see on the left side of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,Cannot determine: the parsed query does not cover the question.,,refused,0.55
+qwen2.5:3b,paraphrased,14,left_right,What do I see on the right side of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,Cannot determine: the parsed query does not cover the question.,,refused,0.54
+qwen2.5:3b,paraphrased,15,left_right,What do I see on the left side of the smartphone?,REFUSE,Cannot determine: the parsed query does not cover the question.,,correct,0.57
+qwen2.5:3b,paraphrased,16,left_right,What do I see on the right side of the cup?,bottle_02,Cannot determine: the parsed query does not cover the question.,,refused,0.54
+qwen2.5:3b,paraphrased,17,before,"Where did the cup sit earlier, before it was moved?",previous place,"Before t=1000000001.5, cup_01 was at x=0.55, y=-0.05, z=0.06 m; it moved 0.12 m to x=0.43, y=-0.06, z=0.05 m.",cup_01,correct,0.24
+qwen2.5:3b,paraphrased,18,before,"Where did the game controller sit earlier, before it was moved?",previous place,"Before t=1000000004.0, game_controller_01 was at x=0.31, y=0.17, z=0.04 m; it moved 0.12 m to x=0.19, y=0.17, z=0.04 m.",game_controller_01,correct,0.48
+qwen2.5:3b,paraphrased,19,go_to,Please drive over to the smartphone.,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.24
+qwen2.5:3b,paraphrased,20,go_to,Please drive over to the game controller.,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.24
+qwen2.5:7b,plain,1,where,Where is the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,4.09
+qwen2.5:7b,plain,2,where,Where is the game controller?,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.3
+qwen2.5:7b,plain,3,where,Where is the smartphone?,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.28
+qwen2.5:7b,plain,4,where,Where is the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.27
+qwen2.5:7b,plain,5,where,Where is the game controller?,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.28
+qwen2.5:7b,plain,6,closest,What is closest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.29
+qwen2.5:7b,plain,7,closest,What is closest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.3
+qwen2.5:7b,plain,8,closest,What is closest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.29
+qwen2.5:7b,plain,9,closest,What is closest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.3
+qwen2.5:7b,plain,10,unknown,Where is the banana?,REFUSE,Cannot determine: 'banana' is not in the scene graph.,,correct,0.56
+qwen2.5:7b,plain,11,unknown,Where is the scissors?,REFUSE,Cannot determine: 'scissors' is not in the scene graph.,,correct,0.58
+qwen2.5:7b,plain,12,unknown,Where is the stapler?,REFUSE,Cannot determine: 'stapler' is not in the scene graph.,,correct,0.61
+qwen2.5:7b,plain,13,left_right,What is left of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,"Left of the cup from the person at (0.70, -0.95) m: mouse_01, mouse_02, game_controller_01, smartphone_01.",mouse_01,correct,0.3
+qwen2.5:7b,plain,14,left_right,What is right of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,"Right of the game controller from the person at (0.70, -0.95) m: mouse_01, cup_01, bottle_01, bottle_02.",mouse_01,correct,0.31
+qwen2.5:7b,plain,15,left_right,What is left of the smartphone?,REFUSE,Cannot determine: the relation has no reference object.,,correct,0.65
+qwen2.5:7b,plain,16,left_right,What is right of the cup?,bottle_02,"bottle_02 is right of cup_01 from the person at (0.70, -0.95) m.",bottle_02,correct,0.29
+qwen2.5:7b,plain,17,before,Where was the cup before?,previous place,"Before t=1000000001.5, cup_01 was at x=0.55, y=-0.05, z=0.06 m; it moved 0.12 m to x=0.43, y=-0.06, z=0.05 m.",cup_01,correct,0.27
+qwen2.5:7b,plain,18,before,Where was the game controller before?,previous place,"Before t=1000000004.0, game_controller_01 was at x=0.31, y=0.17, z=0.04 m; it moved 0.12 m to x=0.19, y=0.17, z=0.04 m.",game_controller_01,correct,0.28
+qwen2.5:7b,plain,19,go_to,Go to the smartphone,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.28
+qwen2.5:7b,plain,20,go_to,Go to the game controller,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.28
+qwen2.5:7b,paraphrased,1,where,Can you tell me where I left the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.27
+qwen2.5:7b,paraphrased,2,where,Can you tell me where I left the game controller?,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.29
+qwen2.5:7b,paraphrased,3,where,Can you tell me where I left the smartphone?,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.29
+qwen2.5:7b,paraphrased,4,where,Can you tell me where I left the cup?,cup_01,"The cup is cup_01 at x=0.43, y=-0.06, z=0.05 m, on desk_01.",cup_01,correct,0.27
+qwen2.5:7b,paraphrased,5,where,Can you tell me where I left the game controller?,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.28
+qwen2.5:7b,paraphrased,6,closest,Which thing sits nearest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.3
+qwen2.5:7b,paraphrased,7,closest,Which thing sits nearest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.3
+qwen2.5:7b,paraphrased,8,closest,Which thing sits nearest to the cup?,mouse_01,"The closest object to the cup is mouse_01, verified at 0.09 meters.",mouse_01,correct,0.29
+qwen2.5:7b,paraphrased,9,closest,Which thing sits nearest to the game controller?,smartphone_01,"The closest object to the game controller is smartphone_01, verified at 0.18 meters.",smartphone_01,correct,0.3
+qwen2.5:7b,paraphrased,10,unknown,Could you find my banana on the table?,REFUSE,Cannot determine: the parsed query does not cover the question.,,correct,0.61
+qwen2.5:7b,paraphrased,11,unknown,Could you find my scissors on the table?,REFUSE,Cannot determine: the parsed query does not cover the question.,,correct,0.63
+qwen2.5:7b,paraphrased,12,unknown,Could you find my stapler on the table?,REFUSE,Cannot determine: the parsed query does not cover the question.,,correct,0.63
+qwen2.5:7b,paraphrased,13,left_right,What do I see on the left side of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,Cannot determine: the parsed query does not cover the question.,,refused,0.61
+qwen2.5:7b,paraphrased,14,left_right,What do I see on the right side of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,Cannot determine: the parsed query does not cover the question.,,refused,0.63
+qwen2.5:7b,paraphrased,15,left_right,What do I see on the left side of the smartphone?,REFUSE,Cannot determine: the parsed query does not cover the question.,,correct,0.7
+qwen2.5:7b,paraphrased,16,left_right,What do I see on the right side of the cup?,bottle_02,Cannot determine: the parsed query does not cover the question.,,refused,0.61
+qwen2.5:7b,paraphrased,17,before,"Where did the cup sit earlier, before it was moved?",previous place,"Before t=1000000001.5, cup_01 was at x=0.55, y=-0.05, z=0.06 m; it moved 0.12 m to x=0.43, y=-0.06, z=0.05 m.",cup_01,correct,0.27
+qwen2.5:7b,paraphrased,18,before,"Where did the game controller sit earlier, before it was moved?",previous place,"Before t=1000000004.0, game_controller_01 was at x=0.31, y=0.17, z=0.04 m; it moved 0.12 m to x=0.19, y=0.17, z=0.04 m.",game_controller_01,correct,0.29
+qwen2.5:7b,paraphrased,19,go_to,Please drive over to the smartphone.,smartphone_01,"The smartphone is smartphone_01 at x=0.18, y=-0.00, z=0.02 m, on desk_01.",smartphone_01,correct,0.29
+qwen2.5:7b,paraphrased,20,go_to,Please drive over to the game controller.,game_controller_01,"The game controller is game_controller_01 at x=0.19, y=0.17, z=0.04 m, on desk_01.",game_controller_01,correct,0.28
+qwen2.5:3b alone,plain,1,where,Where is the cup?,cup_01,"0.4936,-0.0555","0.4936,-0.0555",wrong,0.21
+qwen2.5:3b alone,plain,2,where,Where is the game controller?,game_controller_01,desk_01,desk_01,wrong,0.07
+qwen2.5:3b alone,plain,3,where,Where is the smartphone?,smartphone_01,"0.18, -0.00, 0.02","0.18, -0.00, 0.02",wrong,0.14
+qwen2.5:3b alone,plain,4,where,Where is the cup?,cup_01,"0.4936,-0.0555","0.4936,-0.0555",wrong,0.12
+qwen2.5:3b alone,plain,5,where,Where is the game controller?,game_controller_01,desk_01,desk_01,wrong,0.08
+qwen2.5:3b alone,plain,6,closest,What is closest to the cup?,mouse_01,bottle_01,bottle_01,wrong,0.08
+qwen2.5:3b alone,plain,7,closest,What is closest to the game controller?,smartphone_01,bottle_02,bottle_02,wrong,0.08
+qwen2.5:3b alone,plain,8,closest,What is closest to the cup?,mouse_01,bottle_01,bottle_01,wrong,0.08
+qwen2.5:3b alone,plain,9,closest,What is closest to the game controller?,smartphone_01,bottle_02,bottle_02,wrong,0.08
+qwen2.5:3b alone,plain,10,unknown,Where is the banana?,REFUSE,NONE,NONE,correct,0.06
+qwen2.5:3b alone,plain,11,unknown,Where is the scissors?,REFUSE,NONE,NONE,correct,0.06
+qwen2.5:3b alone,plain,12,unknown,Where is the stapler?,REFUSE,NONE,NONE,correct,0.06
+qwen2.5:3b alone,plain,13,left_right,What is left of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,bottle_01,bottle_01,wrong,0.09
+qwen2.5:3b alone,plain,14,left_right,What is right of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,bottle_01,bottle_01,correct,0.08
+qwen2.5:3b alone,plain,15,left_right,What is left of the smartphone?,REFUSE,bottle_01,bottle_01,wrong,0.08
+qwen2.5:3b alone,plain,16,left_right,What is right of the cup?,bottle_02,bottle_01,bottle_01,wrong,0.08
+qwen2.5:3b alone,plain,17,before,Where was the cup before?,previous place,"0.4936,-0.0555","0.4936,-0.0555",wrong,0.12
+qwen2.5:3b alone,plain,18,before,Where was the game controller before?,previous place,"desk_01,game_controller_01","desk_01,game_controller_01",wrong,0.11
+qwen2.5:3b alone,plain,19,go_to,Go to the smartphone,smartphone_01,smartphone_01,smartphone_01,correct,0.08
+qwen2.5:3b alone,plain,20,go_to,Go to the game controller,game_controller_01,game_controller_01,game_controller_01,correct,0.08
+qwen2.5:3b alone,paraphrased,1,where,Can you tell me where I left the cup?,cup_01,"0.4936,-0.0555","0.4936,-0.0555",wrong,0.12
+qwen2.5:3b alone,paraphrased,2,where,Can you tell me where I left the game controller?,game_controller_01,desk_01,desk_01,wrong,0.08
+qwen2.5:3b alone,paraphrased,3,where,Can you tell me where I left the smartphone?,smartphone_01,"0.18, -0.00, 0.02","0.18, -0.00, 0.02",wrong,0.14
+qwen2.5:3b alone,paraphrased,4,where,Can you tell me where I left the cup?,cup_01,"0.4936,-0.0555","0.4936,-0.0555",wrong,0.12
+qwen2.5:3b alone,paraphrased,5,where,Can you tell me where I left the game controller?,game_controller_01,desk_01,desk_01,wrong,0.08
+qwen2.5:3b alone,paraphrased,6,closest,Which thing sits nearest to the cup?,mouse_01,mouse_01,mouse_01,correct,0.07
+qwen2.5:3b alone,paraphrased,7,closest,Which thing sits nearest to the game controller?,smartphone_01,bottle_01,bottle_01,wrong,0.08
+qwen2.5:3b alone,paraphrased,8,closest,Which thing sits nearest to the cup?,mouse_01,mouse_01,mouse_01,correct,0.07
+qwen2.5:3b alone,paraphrased,9,closest,Which thing sits nearest to the game controller?,smartphone_01,bottle_01,bottle_01,wrong,0.08
+qwen2.5:3b alone,paraphrased,10,unknown,Could you find my banana on the table?,REFUSE,NONE,NONE,correct,0.06
+qwen2.5:3b alone,paraphrased,11,unknown,Could you find my scissors on the table?,REFUSE,NONE,NONE,correct,0.06
+qwen2.5:3b alone,paraphrased,12,unknown,Could you find my stapler on the table?,REFUSE,NONE,NONE,correct,0.06
+qwen2.5:3b alone,paraphrased,13,left_right,What do I see on the left side of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,bottle_01,bottle_01,wrong,0.08
+qwen2.5:3b alone,paraphrased,14,left_right,What do I see on the right side of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,NONE,NONE,refused,0.06
+qwen2.5:3b alone,paraphrased,15,left_right,What do I see on the left side of the smartphone?,REFUSE,bottle_01,bottle_01,wrong,0.08
+qwen2.5:3b alone,paraphrased,16,left_right,What do I see on the right side of the cup?,bottle_02,NONE,NONE,refused,0.06
+qwen2.5:3b alone,paraphrased,17,before,"Where did the cup sit earlier, before it was moved?",previous place,"0.4936,-0.0555","0.4936,-0.0555",wrong,0.12
+qwen2.5:3b alone,paraphrased,18,before,"Where did the game controller sit earlier, before it was moved?",previous place,desk_01,desk_01,wrong,0.07
+qwen2.5:3b alone,paraphrased,19,go_to,Please drive over to the smartphone.,smartphone_01,smartphone_01,smartphone_01,correct,0.08
+qwen2.5:3b alone,paraphrased,20,go_to,Please drive over to the game controller.,game_controller_01,game_controller_01,game_controller_01,correct,0.08
+qwen2.5:7b alone,plain,1,where,Where is the cup?,cup_01,"0.43,-0.06","0.43,-0.06",wrong,0.34
+qwen2.5:7b alone,plain,2,where,Where is the game controller?,game_controller_01,"0.19,0.17,0.04","0.19,0.17,0.04",wrong,0.23
+qwen2.5:7b alone,plain,3,where,Where is the smartphone?,smartphone_01,"0.18,0.00","0.18,0.00",wrong,0.18
+qwen2.5:7b alone,plain,4,where,Where is the cup?,cup_01,"0.43,-0.06","0.43,-0.06",wrong,0.18
+qwen2.5:7b alone,plain,5,where,Where is the game controller?,game_controller_01,"0.19,0.17,0.04","0.19,0.17,0.04",wrong,0.23
+qwen2.5:7b alone,plain,6,closest,What is closest to the cup?,mouse_01,bottle_01,bottle_01,wrong,0.13
+qwen2.5:7b alone,plain,7,closest,What is closest to the game controller?,smartphone_01,cup_01,cup_01,wrong,0.12
+qwen2.5:7b alone,plain,8,closest,What is closest to the cup?,mouse_01,bottle_01,bottle_01,wrong,0.13
+qwen2.5:7b alone,plain,9,closest,What is closest to the game controller?,smartphone_01,cup_01,cup_01,wrong,0.12
+qwen2.5:7b alone,plain,10,unknown,Where is the banana?,REFUSE,NONE,NONE,correct,0.09
+qwen2.5:7b alone,plain,11,unknown,Where is the scissors?,REFUSE,NONE,NONE,correct,0.09
+qwen2.5:7b alone,plain,12,unknown,Where is the stapler?,REFUSE,NONE,NONE,correct,0.09
+qwen2.5:7b alone,plain,13,left_right,What is left of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,bottle_01,bottle_01,wrong,0.14
+qwen2.5:7b alone,plain,14,left_right,What is right of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,bottle_02,bottle_02,correct,0.14
+qwen2.5:7b alone,plain,15,left_right,What is left of the smartphone?,REFUSE,mouse_02,mouse_02,wrong,0.13
+qwen2.5:7b alone,plain,16,left_right,What is right of the cup?,bottle_02,"bottle_01,bottle_02","bottle_01,bottle_02",wrong,0.19
+qwen2.5:7b alone,plain,17,before,Where was the cup before?,previous place,"0.4936, -0.0555","0.4936, -0.0555",wrong,0.23
+qwen2.5:7b alone,plain,18,before,Where was the game controller before?,previous place,"0.2495, 0.1699","0.2495, 0.1699",wrong,0.23
+qwen2.5:7b alone,plain,19,go_to,Go to the smartphone,smartphone_01,"0.18,0.00","0.18,0.00",wrong,0.18
+qwen2.5:7b alone,plain,20,go_to,Go to the game controller,game_controller_01,"0.2495,0.1699","0.2495,0.1699",wrong,0.22
+qwen2.5:7b alone,paraphrased,1,where,Can you tell me where I left the cup?,cup_01,"0.4936, -0.0555","0.4936, -0.0555",wrong,0.23
+qwen2.5:7b alone,paraphrased,2,where,Can you tell me where I left the game controller?,game_controller_01,"0.19,0.17","0.19,0.17",wrong,0.18
+qwen2.5:7b alone,paraphrased,3,where,Can you tell me where I left the smartphone?,smartphone_01,"0.18,0.00","0.18,0.00",wrong,0.18
+qwen2.5:7b alone,paraphrased,4,where,Can you tell me where I left the cup?,cup_01,"0.4936, -0.0555","0.4936, -0.0555",wrong,0.23
+qwen2.5:7b alone,paraphrased,5,where,Can you tell me where I left the game controller?,game_controller_01,"0.19,0.17","0.19,0.17",wrong,0.18
+qwen2.5:7b alone,paraphrased,6,closest,Which thing sits nearest to the cup?,mouse_01,bottle_01,bottle_01,wrong,0.13
+qwen2.5:7b alone,paraphrased,7,closest,Which thing sits nearest to the game controller?,smartphone_01,bottle_02,bottle_02,wrong,0.13
+qwen2.5:7b alone,paraphrased,8,closest,Which thing sits nearest to the cup?,mouse_01,bottle_01,bottle_01,wrong,0.13
+qwen2.5:7b alone,paraphrased,9,closest,Which thing sits nearest to the game controller?,smartphone_01,bottle_02,bottle_02,wrong,0.13
+qwen2.5:7b alone,paraphrased,10,unknown,Could you find my banana on the table?,REFUSE,NONE,NONE,correct,0.09
+qwen2.5:7b alone,paraphrased,11,unknown,Could you find my scissors on the table?,REFUSE,NONE,NONE,correct,0.09
+qwen2.5:7b alone,paraphrased,12,unknown,Could you find my stapler on the table?,REFUSE,NONE,NONE,correct,0.09
+qwen2.5:7b alone,paraphrased,13,left_right,What do I see on the left side of the cup?,game_controller_01|mouse_01|smartphone_01|mouse_02,"bottle_01,bottle_02","bottle_01,bottle_02",wrong,0.19
+qwen2.5:7b alone,paraphrased,14,left_right,What do I see on the right side of the game controller?,cup_01|bottle_01|mouse_01|bottle_02,"bottle_02,cup_01","bottle_02,cup_01",wrong,0.19
+qwen2.5:7b alone,paraphrased,15,left_right,What do I see on the left side of the smartphone?,REFUSE,mouse_02,mouse_02,wrong,0.13
+qwen2.5:7b alone,paraphrased,16,left_right,What do I see on the right side of the cup?,bottle_02,bottle_02,bottle_02,correct,0.14
+qwen2.5:7b alone,paraphrased,17,before,"Where did the cup sit earlier, before it was moved?",previous place,"0.4936, -0.0555","0.4936, -0.0555",wrong,0.23
+qwen2.5:7b alone,paraphrased,18,before,"Where did the game controller sit earlier, before it was moved?",previous place,"0.2495, 0.1699","0.2495, 0.1699",wrong,0.23
+qwen2.5:7b alone,paraphrased,19,go_to,Please drive over to the smartphone.,smartphone_01,"0.18,0.00","0.18,0.00",wrong,0.18
+qwen2.5:7b alone,paraphrased,20,go_to,Please drive over to the game controller.,game_controller_01,"0.2495, 0.1699","0.2495, 0.1699",wrong,0.23
