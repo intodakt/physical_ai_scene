@@ -123,7 +123,12 @@ def load_run(run_dir: str | Path) -> dict:
     best = max(reversed(frames), key=lambda f: f["n_objects"])          # latest frame among the richest
     objs = json.loads((run_dir / "objects" / f"{best['frame']}_objects.json").read_text(encoding="utf-8"))
     frame_dir = local_path(best["frame_dir"])
-    objects = collect_objects(run_dir, frames, best, objs["objects"])
+    try:
+        overrides = json.loads((run_dir / "twin_labels.json").read_text(encoding="utf-8"))
+    except Exception:
+        overrides = {}
+    objects = collect_objects(run_dir, frames, best, objs["objects"],
+                              removed={k for k, v in overrides.items() if v == REMOVE_LABEL})
     rgb = None
     if (frame_dir / "rgb.png").exists():
         rgb = np.array(Image.open(frame_dir / "rgb.png").convert("RGB"))
@@ -154,15 +159,21 @@ def _abs(p) -> Path:
     return local_path(p)
 
 
-def collect_objects(run_dir: Path, frames: list, best: dict, best_objects: list, same_m: float = 0.06) -> list:
+def collect_objects(run_dir: Path, frames: list, best: dict, best_objects: list, same_m: float = 0.06,
+                    removed: set | None = None) -> list:
     """Every object S6 tracked in the recording, not only those of the richest frame (W15, the missing egg).
 
     The richest frame's objects come first. An object of a kind that is missing there (S3 missed the egg in that
     frame) is added from the latest frame it was seen in. Kinds already present are not added again: in a recording
     where objects are moved, an earlier copy is the same object at its old place, not a second object. Each added object keeps its own frame (``_frame``, ``_frame_dir``) so
     the twin can read its mask and colour from the right image."""
+    removed = removed or set()
+    keep = lambda o: (o.get("persistent_id") or o.get("object_id")) not in removed
+    # detections the team removed as false never compete with real ones (a false "mouse" box on the egg must not
+    # hide the egg found in other frames)
+    best_objects = [o for o in best_objects if keep(o)]
     out = [dict(o, _frame=best["frame"], _frame_dir=str(_abs(best["frame_dir"]))) for o in best_objects]
-    have = {o.get("persistent_id") for o in out}
+    have = {o.get("persistent_id") for o in out} | removed
     base_labels = {o.get("semantic_label") for o in best_objects}
 
     def xy(o):
